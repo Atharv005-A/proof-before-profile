@@ -10,11 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssessRouteImport } from './routes/assess'
+import { Route as EmployerRouteImport } from './routes/employer'
 import { Route as ProofCodeRouteImport } from './routes/proof.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssessRoute = AssessRouteImport.update({
+  id: '/assess',
+  path: '/assess',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmployerRoute = EmployerRouteImport.update({
+  id: '/employer',
+  path: '/employer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProofCodeRoute = ProofCodeRouteImport.update({
@@ -25,27 +37,35 @@ const ProofCodeRoute = ProofCodeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/assess': typeof AssessRoute
+  '/employer': typeof EmployerRoute
   '/proof/$code': typeof ProofCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/assess': typeof AssessRoute
+  '/employer': typeof EmployerRoute
   '/proof/$code': typeof ProofCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/assess': typeof AssessRoute
+  '/employer': typeof EmployerRoute
   '/proof/$code': typeof ProofCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/proof/$code'
+  fullPaths: '/' | '/assess' | '/employer' | '/proof/$code'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/proof/$code'
-  id: '__root__' | '/' | '/proof/$code'
+  to: '/' | '/assess' | '/employer' | '/proof/$code'
+  id: '__root__' | '/' | '/assess' | '/employer' | '/proof/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AssessRoute: typeof AssessRoute
+  EmployerRoute: typeof EmployerRoute
   ProofCodeRoute: typeof ProofCodeRoute
 }
 
@@ -56,6 +76,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assess': {
+      id: '/assess'
+      path: '/assess'
+      fullPath: '/assess'
+      preLoaderRoute: typeof AssessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/employer': {
+      id: '/employer'
+      path: '/employer'
+      fullPath: '/employer'
+      preLoaderRoute: typeof EmployerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/proof/$code': {
@@ -70,6 +104,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AssessRoute: AssessRoute,
+  EmployerRoute: EmployerRoute,
   ProofCodeRoute: ProofCodeRoute,
 }
 export const routeTree = rootRouteImport
