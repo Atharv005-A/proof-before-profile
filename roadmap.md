@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Candidate test with languages, voice, live integrity tracking and proof record
+- [x] Candidate test with built-in languages, device voice, live integrity tracking and proof record
 - [ ] Blind scoring (tests + AI rubric, human finalises)
 - [ ] Employer dashboard: ranking, evidence, review, shortlist, reveal identity
 - [ ] Bias audit by college tier
