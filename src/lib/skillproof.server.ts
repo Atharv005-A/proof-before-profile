@@ -394,7 +394,7 @@ export async function applyShortlist(id: string, shortlisted: boolean): Promise<
   return { ok: true };
 }
 
-export async function revealIdentity(id: string): Promise<RevealResult> {
+export async function revealIdentity(id: string, employerId: string): Promise<RevealResult> {
   const row = await loadRow(id);
   if (!row) return { ok: false, error: "Candidate not found" };
   if (!canRevealIdentity(toDTO(row, null)))
@@ -405,6 +405,8 @@ export async function revealIdentity(id: string): Promise<RevealResult> {
     .eq("submission_id", id)
     .maybeSingle();
   if (!data) return { ok: false, error: "No identity is stored for this candidate" };
+  const { error: logError } = await supabaseAdmin.from("reveal_logs").insert({ employer_id: employerId, submission_id: id });
+  if (logError) return { ok: false, error: "Could not record the identity reveal" };
   if (!row.identity_revealed_at)
     await supabaseAdmin.from("submissions").update({ identity_revealed_at: new Date().toISOString() }).eq("id", id);
   return { ok: true, identity: { fullName: data.full_name, college: data.college, tier: data.college_tier } };

@@ -78,6 +78,36 @@ export type Database = {
         }
         Relationships: []
       }
+      reveal_logs: {
+        Row: {
+          employer_id: string
+          id: string
+          revealed_at: string
+          submission_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          employer_id: string
+          id?: string
+          revealed_at?: string
+          submission_id: string
+        }
+        Update: {
+          employer_id?: string
+          id?: string
+          revealed_at?: string
+          submission_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reveal_logs_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       submissions: {
         Row: {
           ai_score: number | null

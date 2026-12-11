@@ -41,7 +41,7 @@ export const setShortlist = createServerFn({ method: "POST" })
 export const revealCandidate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.uuid() }).parse(d))
-  .handler(async ({ data }) => revealIdentity(data.id));
+  .handler(async ({ data, context }) => revealIdentity(data.id, context.userId));
 
 export const getBiasAudit = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

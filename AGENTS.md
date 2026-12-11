@@ -30,3 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Keep the candidate assessment interaction in a dedicated component using the shared task, translations, browser test runner, and submission function so the page does not duplicate scoring logic.
+- Employer pages live under the client-gated `_authenticated` subtree and share query options and a workspace shell; server functions independently validate their bearer token.
+- Identity reveal writes an append-only employer-scoped audit entry before releasing personal information, so an unlogged reveal cannot succeed.

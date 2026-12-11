@@ -1,9 +1,10 @@
 # Roadmap
 
-- [x] Candidate test with built-in languages, device voice, live integrity tracking and proof record
-- [ ] Blind scoring (tests + AI rubric, human finalises)
-- [ ] Employer dashboard: ranking, evidence, review, shortlist, reveal identity
-- [ ] Bias audit by college tier
-- [ ] Employer accounts keep name and company
-- [ ] Bhashini live translation and voice — waits on the user's Bhashini API key
-- [ ] Webcam face check, server-side code sandbox, install to home screen — not started
+- [x] Candidate assessment, four built-in languages, device voice, integrity tracking and proof records
+- [ ] Stage 1: employer accounts, blind ranking, pedigree delta, evidence drawer, review queue, logged reveal, tier/language audit
+- [ ] Stage 2: JD-to-task, editable rubric, calibration, structured confidence, explain-back
+- [ ] Stage 3: offline drafting, installability and caching, spoken answers, mobile editor
+- [ ] Stage 4: employer-scoped ATS keys and proof verification
+- [ ] Stage 5: pitch roadmap, architecture and demo script
+- [ ] Bhashini live translation and ASR — blocked on user's API key
+- [ ] Judge0 server-side sandbox — blocked on user's service credentials
