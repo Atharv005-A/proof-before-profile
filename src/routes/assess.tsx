@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 import { SiteHeader } from "@/components/skillproof/brand";
 import { CandidateAssessment } from "@/components/skillproof/candidate-assessment";
@@ -18,11 +18,4 @@ export const Route = createFileRoute("/assess")({
   component: AssessmentPage,
 });
 
-function AssessmentPage() {
-  return (
-    <div className="min-h-screen bg-background">
-      <SiteHeader />
-      <CandidateAssessment />
-    </div>
-  );
-}
+function AssessmentPage() { return <Outlet/>; }

@@ -1,0 +1,15 @@
+CREATE TABLE public.assessment_tasks (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), employer_id uuid NOT NULL, title text NOT NULL DEFAULT '', job_description text NOT NULL DEFAULT '', brief text NOT NULL DEFAULT '', starter_code text NOT NULL DEFAULT '', tests jsonb NOT NULL DEFAULT '[]', rubric jsonb NOT NULL DEFAULT '[]', calibration_code text NOT NULL DEFAULT '', calibration_score integer, published boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.assessment_tasks TO anon;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.assessment_tasks TO authenticated;
+GRANT ALL ON public.assessment_tasks TO service_role;
+ALTER TABLE public.assessment_tasks ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Candidates read published tasks" ON public.assessment_tasks FOR SELECT TO anon USING (published);
+CREATE POLICY "Employers read owned or published tasks" ON public.assessment_tasks FOR SELECT TO authenticated USING (employer_id=(select auth.uid()) OR published);
+CREATE POLICY "Employers create owned tasks" ON public.assessment_tasks FOR INSERT TO authenticated WITH CHECK (employer_id=(select auth.uid()));
+CREATE POLICY "Employers edit own tasks" ON public.assessment_tasks FOR UPDATE TO authenticated USING (employer_id=(select auth.uid())) WITH CHECK (employer_id=(select auth.uid()));
+CREATE POLICY "Employers delete own tasks" ON public.assessment_tasks FOR DELETE TO authenticated USING (employer_id=(select auth.uid()));
+CREATE INDEX assessment_tasks_employer_idx ON public.assessment_tasks(employer_id,created_at DESC);
+ALTER TABLE public.submissions ADD COLUMN ai_confidence integer, ADD COLUMN authenticity_score integer, ADD COLUMN follow_up jsonb NOT NULL DEFAULT '[]', ADD COLUMN follow_up_answers jsonb NOT NULL DEFAULT '[]';
+DROP POLICY "Signed-in employers can read anonymous submissions" ON public.submissions;
+CREATE POLICY "Employers read demo or owned task submissions" ON public.submissions FOR SELECT TO authenticated USING (task_id='order-summary' OR task_id IN (SELECT id::text FROM public.assessment_tasks WHERE employer_id=(select auth.uid())));
+CREATE INDEX submissions_task_idx ON public.submissions(task_id);

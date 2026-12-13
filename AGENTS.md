@@ -32,3 +32,7 @@ use the editor.
 - Keep the candidate assessment interaction in a dedicated component using the shared task, translations, browser test runner, and submission function so the page does not duplicate scoring logic.
 - Employer pages live under the client-gated `_authenticated` subtree and share query options and a workspace shell; server functions independently validate their bearer token.
 - Identity reveal writes an append-only employer-scoped audit entry before releasing personal information, so an unlogged reveal cannot succeed.
+- Custom tasks use JSON input/output tests and weighted rubric contracts shared by generation, editing, execution and submission; weights must total 100.
+- New task submissions are readable and actionable only by their task owner; legacy demo assessments remain shared for the prototype.
+- AI output is strict structured data with human review on unavailable, low-confidence or contradictory explain-back results; never automatically replay an ambiguous generation.
+- The `/assess` parent renders an Outlet with the built-in assessment at its index and published custom tasks at `/assess/$taskId`; both reuse CandidateAssessment.

@@ -15,11 +15,14 @@ import { Route as AssessRouteImport } from './routes/assess'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedEmployerRouteImport } from './routes/_authenticated/employer'
+import { Route as AssessIndexRouteImport } from './routes/assess.index'
+import { Route as AssessTaskIdRouteImport } from './routes/assess.$taskId'
 import { Route as ProofCodeRouteImport } from './routes/proof.$code'
 import { Route as AuthenticatedEmployerIndexRouteImport } from './routes/_authenticated/employer.index'
 import { Route as AuthenticatedEmployerAuditRouteImport } from './routes/_authenticated/employer.audit'
 import { Route as AuthenticatedEmployerDeltaRouteImport } from './routes/_authenticated/employer.delta'
 import { Route as AuthenticatedEmployerReviewRouteImport } from './routes/_authenticated/employer.review'
+import { Route as AuthenticatedEmployerTasksRouteImport } from './routes/_authenticated/employer.tasks'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +53,16 @@ const AuthenticatedEmployerRoute = AuthenticatedEmployerRouteImport.update({
   path: '/employer',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AssessIndexRoute = AssessIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AssessRoute,
+} as any)
+const AssessTaskIdRoute = AssessTaskIdRouteImport.update({
+  id: '/$taskId',
+  path: '/$taskId',
+  getParentRoute: () => AssessRoute,
+} as any)
 const ProofCodeRoute = ProofCodeRouteImport.update({
   id: '/proof/$code',
   path: '/proof/$code',
@@ -79,42 +92,56 @@ const AuthenticatedEmployerReviewRoute =
     path: '/review',
     getParentRoute: () => AuthenticatedEmployerRoute,
   } as any)
+const AuthenticatedEmployerTasksRoute =
+  AuthenticatedEmployerTasksRouteImport.update({
+    id: '/tasks',
+    path: '/tasks',
+    getParentRoute: () => AuthenticatedEmployerRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/assess': typeof AssessRoute
+  '/assess': typeof AssessRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/employer': typeof AuthenticatedEmployerRouteWithChildren
+  '/assess/$taskId': typeof AssessTaskIdRoute
   '/proof/$code': typeof ProofCodeRoute
+  '/assess/': typeof AssessIndexRoute
   '/employer/audit': typeof AuthenticatedEmployerAuditRoute
   '/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/employer/review': typeof AuthenticatedEmployerReviewRoute
+  '/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/employer/': typeof AuthenticatedEmployerIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/assess': typeof AssessRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/assess/$taskId': typeof AssessTaskIdRoute
   '/proof/$code': typeof ProofCodeRoute
+  '/assess': typeof AssessIndexRoute
   '/employer/audit': typeof AuthenticatedEmployerAuditRoute
   '/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/employer/review': typeof AuthenticatedEmployerReviewRoute
+  '/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/employer': typeof AuthenticatedEmployerIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/assess': typeof AssessRoute
+  '/assess': typeof AssessRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/employer': typeof AuthenticatedEmployerRouteWithChildren
+  '/assess/$taskId': typeof AssessTaskIdRoute
   '/proof/$code': typeof ProofCodeRoute
+  '/assess/': typeof AssessIndexRoute
   '/_authenticated/employer/audit': typeof AuthenticatedEmployerAuditRoute
   '/_authenticated/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/_authenticated/employer/review': typeof AuthenticatedEmployerReviewRoute
+  '/_authenticated/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/_authenticated/employer/': typeof AuthenticatedEmployerIndexRoute
 }
 export interface FileRouteTypes {
@@ -125,21 +152,26 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/employer'
+    | '/assess/$taskId'
     | '/proof/$code'
+    | '/assess/'
     | '/employer/audit'
     | '/employer/delta'
     | '/employer/review'
+    | '/employer/tasks'
     | '/employer/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/assess'
     | '/auth'
     | '/reset-password'
+    | '/assess/$taskId'
     | '/proof/$code'
+    | '/assess'
     | '/employer/audit'
     | '/employer/delta'
     | '/employer/review'
+    | '/employer/tasks'
     | '/employer'
   id:
     | '__root__'
@@ -149,17 +181,20 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/employer'
+    | '/assess/$taskId'
     | '/proof/$code'
+    | '/assess/'
     | '/_authenticated/employer/audit'
     | '/_authenticated/employer/delta'
     | '/_authenticated/employer/review'
+    | '/_authenticated/employer/tasks'
     | '/_authenticated/employer/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AssessRoute: typeof AssessRoute
+  AssessRoute: typeof AssessRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ProofCodeRoute: typeof ProofCodeRoute
@@ -209,6 +244,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/assess/': {
+      id: '/assess/'
+      path: '/'
+      fullPath: '/assess/'
+      preLoaderRoute: typeof AssessIndexRouteImport
+      parentRoute: typeof AssessRoute
+    }
+    '/assess/$taskId': {
+      id: '/assess/$taskId'
+      path: '/$taskId'
+      fullPath: '/assess/$taskId'
+      preLoaderRoute: typeof AssessTaskIdRouteImport
+      parentRoute: typeof AssessRoute
+    }
     '/proof/$code': {
       id: '/proof/$code'
       path: '/proof/$code'
@@ -244,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerReviewRouteImport
       parentRoute: typeof AuthenticatedEmployerRoute
     }
+    '/_authenticated/employer/tasks': {
+      id: '/_authenticated/employer/tasks'
+      path: '/tasks'
+      fullPath: '/employer/tasks'
+      preLoaderRoute: typeof AuthenticatedEmployerTasksRouteImport
+      parentRoute: typeof AuthenticatedEmployerRoute
+    }
   }
 }
 
@@ -251,6 +307,7 @@ interface AuthenticatedEmployerRouteChildren {
   AuthenticatedEmployerAuditRoute: typeof AuthenticatedEmployerAuditRoute
   AuthenticatedEmployerDeltaRoute: typeof AuthenticatedEmployerDeltaRoute
   AuthenticatedEmployerReviewRoute: typeof AuthenticatedEmployerReviewRoute
+  AuthenticatedEmployerTasksRoute: typeof AuthenticatedEmployerTasksRoute
   AuthenticatedEmployerIndexRoute: typeof AuthenticatedEmployerIndexRoute
 }
 
@@ -258,6 +315,7 @@ const AuthenticatedEmployerRouteChildren: AuthenticatedEmployerRouteChildren = {
   AuthenticatedEmployerAuditRoute: AuthenticatedEmployerAuditRoute,
   AuthenticatedEmployerDeltaRoute: AuthenticatedEmployerDeltaRoute,
   AuthenticatedEmployerReviewRoute: AuthenticatedEmployerReviewRoute,
+  AuthenticatedEmployerTasksRoute: AuthenticatedEmployerTasksRoute,
   AuthenticatedEmployerIndexRoute: AuthenticatedEmployerIndexRoute,
 }
 
@@ -277,10 +335,23 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface AssessRouteChildren {
+  AssessTaskIdRoute: typeof AssessTaskIdRoute
+  AssessIndexRoute: typeof AssessIndexRoute
+}
+
+const AssessRouteChildren: AssessRouteChildren = {
+  AssessTaskIdRoute: AssessTaskIdRoute,
+  AssessIndexRoute: AssessIndexRoute,
+}
+
+const AssessRouteWithChildren =
+  AssessRoute._addFileChildren(AssessRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AssessRoute: AssessRoute,
+  AssessRoute: AssessRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ProofCodeRoute: ProofCodeRoute,

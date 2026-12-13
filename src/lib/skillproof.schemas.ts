@@ -7,6 +7,8 @@ export const LANGUAGES = ["en", "hi", "mr", "ta"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export const submitInputSchema = z.object({
+  taskId: z.uuid().optional(),
+  answers: z.array(z.object({question:z.string().max(400),answer:z.string().max(1500)})).max(3).default([]),
   fullName: z.string().trim().min(2).max(120),
   college: z.string().trim().min(2).max(160),
   tier: z.number().int().min(1).max(3),
@@ -64,6 +66,9 @@ export type SubmissionDTO = {
   isSynthetic: boolean;
   createdAt: string;
   identity: Identity | null;
+  aiConfidence: number | null;
+  authenticityScore: number | null;
+  followUp: {question:string;answer:string}[];
 };
 
 export type ProofDTO = {

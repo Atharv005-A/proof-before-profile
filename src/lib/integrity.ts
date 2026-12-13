@@ -3,7 +3,7 @@ export type TelemetryKind = "key" | "del" | "paste" | "blur" | "focus" | "run";
 export type TelemetryEvent = { t: number; k: TelemetryKind; n?: number | undefined };
 
 export type IntegrityFlag = {
-  id: "inhuman-burst" | "no-revisions" | "paste-heavy" | "large-paste" | "uniform-cadence" | "focus-loss";
+  id: "inhuman-burst" | "no-revisions" | "paste-heavy" | "large-paste" | "uniform-cadence" | "focus-loss" | "evaluation-review";
   severity: "high" | "medium";
   title: string;
   detail: string;

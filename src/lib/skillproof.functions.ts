@@ -31,17 +31,17 @@ export const listSubmissions = createServerFn({ method: "GET" })
 export const reviewSubmission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => reviewInputSchema.parse(d))
-  .handler(async ({ data }) => applyReview(data));
+  .handler(async ({ data, context }) => { const {data:row}=await context.supabase.from("submissions").select("id").eq("id",data.id).maybeSingle(); if(!row)return {ok:false as const,error:"Candidate not accessible"};return applyReview(data); });
 
 export const setShortlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.uuid(), shortlisted: z.boolean() }).parse(d))
-  .handler(async ({ data }) => applyShortlist(data.id, data.shortlisted));
+  .handler(async ({ data, context }) => {const {data:row}=await context.supabase.from("submissions").select("id").eq("id",data.id).maybeSingle();if(!row)return {ok:false as const,error:"Candidate not accessible"};return applyShortlist(data.id,data.shortlisted);});
 
 export const revealCandidate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ id: z.uuid() }).parse(d))
-  .handler(async ({ data, context }) => revealIdentity(data.id, context.userId));
+  .handler(async ({ data, context }) => {const {data:row}=await context.supabase.from("submissions").select("id").eq("id",data.id).maybeSingle();if(!row)return {ok:false as const,error:"Candidate not accessible"};return revealIdentity(data.id,context.userId);});
 
 export const getBiasAudit = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

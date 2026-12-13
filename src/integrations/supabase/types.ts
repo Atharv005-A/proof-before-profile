@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      assessment_tasks: {
+        Row: {
+          brief: string
+          calibration_code: string
+          calibration_score: number | null
+          created_at: string
+          employer_id: string
+          id: string
+          job_description: string
+          published: boolean
+          rubric: NonNullable<Json>
+          starter_code: string
+          tests: NonNullable<Json>
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          brief?: string
+          calibration_code?: string
+          calibration_score?: number | null
+          created_at?: string
+          employer_id: string
+          id?: string
+          job_description?: string
+          published?: boolean
+          rubric?: NonNullable<Json>
+          starter_code?: string
+          tests?: NonNullable<Json>
+          title?: string
+        }
+        Update: {
+          brief?: string
+          calibration_code?: string
+          calibration_score?: number | null
+          created_at?: string
+          employer_id?: string
+          id?: string
+          job_description?: string
+          published?: boolean
+          rubric?: NonNullable<Json>
+          starter_code?: string
+          tests?: NonNullable<Json>
+          title?: string
+        }
+        Relationships: []
+      }
       candidate_identities: {
         Row: {
           college: string
@@ -110,12 +156,16 @@ export type Database = {
       }
       submissions: {
         Row: {
+          ai_confidence: number | null
           ai_score: number | null
+          authenticity_score: number | null
           code: string
           content_hash: string
           created_at: string
           explanation: string
           final_score: number
+          follow_up: NonNullable<Json>
+          follow_up_answers: NonNullable<Json>
           id: string
           identity_revealed_at: string | null
           integrity: NonNullable<Json>
@@ -137,12 +187,16 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_confidence?: number | null
           ai_score?: number | null
+          authenticity_score?: number | null
           code: string
           content_hash?: string
           created_at?: string
           explanation?: string
           final_score?: number
+          follow_up?: NonNullable<Json>
+          follow_up_answers?: NonNullable<Json>
           id?: string
           identity_revealed_at?: string | null
           integrity?: NonNullable<Json>
@@ -163,12 +217,16 @@ export type Database = {
           tests_total?: number
         }
         Update: {
+          ai_confidence?: number | null
           ai_score?: number | null
+          authenticity_score?: number | null
           code?: string
           content_hash?: string
           created_at?: string
           explanation?: string
           final_score?: number
+          follow_up?: NonNullable<Json>
+          follow_up_answers?: NonNullable<Json>
           id?: string
           identity_revealed_at?: string | null
           integrity?: NonNullable<Json>

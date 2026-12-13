@@ -1,14 +1,18 @@
 // Browser only: runs the candidate's code in a throwaway Web Worker so it cannot touch the page
 // and can be killed if it loops forever. The server runtime cannot evaluate code.
+import type { AssessmentTask } from "./assessment-task";
 import { TESTS, type TestResult } from "./task";
 
 const WORKER_SOURCE = `
 self.onmessage = function (e) {
   var code = e.data.code, tests = e.data.tests, fn = null, loadError = null;
+  self.fetch = function(){throw new Error("Network access is disabled");};
+  self.XMLHttpRequest = undefined; self.WebSocket = undefined; self.importScripts = function(){throw new Error("Imports disabled");};
   try {
-    fn = new Function(code + "\\n;return typeof summarizeOrders === 'function' ? summarizeOrders : null;")();
+    fn = new Function(code + "\\n;return typeof " + e.data.functionName + " === 'function' ? " + e.data.functionName + " : null;")();
   } catch (err) { loadError = String((err && err.message) || err); }
   function norm(v) {
+    if (e.data.functionName !== 'summarizeOrders') return v;
     if (!Array.isArray(v)) return v;
     return v.map(function (o) { return o && typeof o === 'object' ? [o.customer, o.total, o.orders] : o; });
   }
@@ -24,7 +28,7 @@ self.onmessage = function (e) {
   self.postMessage(results);
 };`;
 
-export function runTests(code: string, timeoutMs = 3000): Promise<TestResult[]> {
+export function runTests(code: string, timeoutMs = 3000, task?: AssessmentTask): Promise<TestResult[]> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
     const worker = new Worker(url);
@@ -34,10 +38,10 @@ export function runTests(code: string, timeoutMs = 3000): Promise<TestResult[]> 
       URL.revokeObjectURL(url);
       resolve(results);
     };
-    const fail = (error: string) => finish(TESTS.map((t) => ({ id: t.id, passed: false, error })));
+    const fail = (error: string) => finish((task?.tests ?? TESTS).map((t) => ({ id: t.id, passed: false, error })));
     const timer = setTimeout(() => fail("Timed out after 3 seconds"), timeoutMs);
     worker.onmessage = (e: MessageEvent<TestResult[]>) => finish(e.data);
     worker.onerror = () => fail("The code could not be run");
-    worker.postMessage({ code, tests: TESTS });
+    worker.postMessage({ code, functionName: task?.functionName ?? "summarizeOrders", tests: task ? task.tests.map(t=>({...t,input:JSON.parse(t.input),expected:JSON.parse(t.expected)})) : TESTS });
   });
 }
