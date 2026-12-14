@@ -211,6 +211,7 @@ export async function fetchProof(code: string): Promise<ProofDTO | null> {
   const parsed = z
     .object({
       public_code: z.string(),
+      task_id: z.string(),
       tests_passed: z.number(),
       tests_total: z.number(),
       test_results: testResultsSchema,
@@ -227,7 +228,10 @@ export async function fetchProof(code: string): Promise<ProofDTO | null> {
     .safeParse(data);
   if (!parsed.success) return null;
   const p = parsed.data;
+  const {data:customTask}=p.task_id!=="order-summary"?await supabaseAdmin.from("assessment_tasks").select("title,tests").eq("id",p.task_id).maybeSingle():{data:null};
   return {
+    taskTitle:customTask?.title??"Junior JavaScript Developer",
+    tests:customTask?z.array(z.object({id:z.string(),name:z.string()})).parse(customTask.tests):TESTS.map(t=>({id:t.id,name:t.name})),
     publicCode: p.public_code,
     testsPassed: p.tests_passed,
     testsTotal: p.tests_total,
@@ -333,10 +337,10 @@ export async function revealIdentity(id: string, employerId: string): Promise<Re
 }
 
 /** Aggregates only: tier is never returned next to an individual candidate. */
-export async function biasAudit(): Promise<AuditDTO> {
+export async function biasAudit(allowedIds: string[]): Promise<AuditDTO> {
   const [{ data: subs }, { data: ids }] = await Promise.all([
-    supabaseAdmin.from("submissions").select("id, final_score, shortlisted, review_decision").limit(5000),
-    supabaseAdmin.from("candidate_identities").select("submission_id, college_tier").limit(5000),
+    supabaseAdmin.from("submissions").select("id, final_score, shortlisted, review_decision").in("id",allowedIds).limit(5000),
+    supabaseAdmin.from("candidate_identities").select("submission_id, college_tier").in("submission_id",allowedIds).limit(5000),
   ]);
   const tierOf = new Map((ids ?? []).map((i) => [i.submission_id, i.college_tier]));
   const points = (subs ?? [])

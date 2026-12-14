@@ -6,7 +6,7 @@ export const getEmployerInsights = createServerFn({ method: 'GET' }).middleware(
   const rows = await listForEmployer(context.supabase);
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const [audit, identities, log, profile] = await Promise.all([
-    biasAudit(),
+    biasAudit(rows.map(r=>r.id)),
     supabaseAdmin.from('candidate_identities').select('submission_id,college_tier').in('submission_id', rows.map(r => r.id)),
     context.supabase.from('reveal_logs').select('id,submission_id,revealed_at').order('revealed_at', { ascending: false }).limit(100),
     context.supabase.from('profiles').select('display_name,company').eq('id', context.userId).maybeSingle(),

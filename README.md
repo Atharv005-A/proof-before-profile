@@ -175,3 +175,38 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Implemented prototype (December 2026)
+
+The earlier blueprint above is reference material, not a claim that every proposed integration is live.
+
+### Architecture
+
+React 19 / TanStack Start with TanStack Query, Tailwind CSS and shadcn controls. Lovable Cloud stores assessments, separate candidate identities, employer profiles, reveal history and hashed ATS keys. Authenticated server functions verify the employer independently of the UI. New task submissions are owner-scoped; the original demo pool is shared. AI uses streamed `openai/gpt-6-astra` structured responses and `openai/gpt-transcribe` for recordings. Voice recordings stay in the browser except during transcription.
+
+- `/assess`: multilingual built-in JavaScript challenge, device audio, code tests, process evidence, explain-back and local draft recovery.
+- `/assess/:taskId`: employer-published micro-task with JSON validation cases.
+- `/employer`: blind ranking and evidence drawer, merit-based shortlist, logged identity reveal.
+- `/employer/tasks`: JD generation, editable weights totaling 100, reference calibration and publication.
+- `/employer/review`, `/employer/delta`, `/employer/audit`: human review, illustrative college-tier vs skill ordering and aggregate fairness/reveal reports.
+- `/employer/connections`: create/revoke read-only keys; `GET /api/public/v1/results` returns the owner's latest 100 task results. Never returns identity before eligible shortlist and reveal. This is a generic ATS interface, not a Workday/Lever plug-in.
+- `/proof/:code`: public, identity-free score record and code fingerprint comparison.
+
+Test results contribute 60 points, the weighted rubric 40. Reviewer scores replace the AI rubric score. Below 70 overall cannot be shortlisted; unresolved flags are held, not auto-rejected. Confidence below 70, authenticity below 60, or unavailable AI evaluation requires review. These are prototype thresholds, not validated cheating detectors. College tier and language analytics are descriptive, not statistical certification.
+
+### Offline and deployment
+
+Local drafts work in the browser, including preview. The generated offline worker registers only on a published top-level site, never development or Lovable previews. Only built-in public assessment navigation and hashed assets are cached; protected employer pages, APIs and OAuth are excluded. Load the assessment online once before using it offline. AI, transcription and final submission require connectivity. PWA caching/installation still requires published-device validation.
+
+### Demo script (3–5 minutes)
+
+1. Sign in as an employer, save name/company, open Candidates. Compare SP-7K2M4Q (strong), SP-3XW9RD (weak), SP-9BT5HV (flagged) and SP-1VC6SB (average). All seeded records are clearly synthetic.
+2. Open Pedigree delta: compare the same anonymous codes under college-tier order and merit order. This is illustrative; no GPA is fabricated.
+3. Open an evidence drawer: rubric, typing trace, paste timeline and explanation. Show that a flagged high score cannot be shortlisted. Clear or confirm only after examining evidence.
+4. Shortlist eligible work, reveal identity, then open Bias audit to show the permanent employer reveal log.
+5. In Assessment studio paste a JavaScript-oriented JD, generate/edit a task, adjust weights to 100, compare the reference answer's score and publish. Copy its candidate link.
+6. As a candidate, complete tests and explain-back, submit and open proof. Paste the original code in the verifier to check its fingerprint.
+
+### Integration boundaries
+
+Bhashini live translation/ASR and Judge0/Docker execution require the owner's credentials and are not connected. Candidate code execution is a disposable browser worker with blocked ordinary network APIs, not a hardened server sandbox; client-reported tests are not trusted production validation. Names/colleges are separated and access-controlled, not cryptographically encrypted. Gender is not collected. Rings/RP-4 and voice-only non-tech assessments are future roadmap items. Do not present these as completed integrations.

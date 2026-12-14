@@ -20,9 +20,11 @@ import { Route as AssessTaskIdRouteImport } from './routes/assess.$taskId'
 import { Route as ProofCodeRouteImport } from './routes/proof.$code'
 import { Route as AuthenticatedEmployerIndexRouteImport } from './routes/_authenticated/employer.index'
 import { Route as AuthenticatedEmployerAuditRouteImport } from './routes/_authenticated/employer.audit'
+import { Route as AuthenticatedEmployerConnectionsRouteImport } from './routes/_authenticated/employer.connections'
 import { Route as AuthenticatedEmployerDeltaRouteImport } from './routes/_authenticated/employer.delta'
 import { Route as AuthenticatedEmployerReviewRouteImport } from './routes/_authenticated/employer.review'
 import { Route as AuthenticatedEmployerTasksRouteImport } from './routes/_authenticated/employer.tasks'
+import { Route as ApiPublicV1ResultsRouteImport } from './routes/api/public/v1/results'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -80,6 +82,12 @@ const AuthenticatedEmployerAuditRoute =
     path: '/audit',
     getParentRoute: () => AuthenticatedEmployerRoute,
   } as any)
+const AuthenticatedEmployerConnectionsRoute =
+  AuthenticatedEmployerConnectionsRouteImport.update({
+    id: '/connections',
+    path: '/connections',
+    getParentRoute: () => AuthenticatedEmployerRoute,
+  } as any)
 const AuthenticatedEmployerDeltaRoute =
   AuthenticatedEmployerDeltaRouteImport.update({
     id: '/delta',
@@ -98,6 +106,11 @@ const AuthenticatedEmployerTasksRoute =
     path: '/tasks',
     getParentRoute: () => AuthenticatedEmployerRoute,
   } as any)
+const ApiPublicV1ResultsRoute = ApiPublicV1ResultsRouteImport.update({
+  id: '/api/public/v1/results',
+  path: '/api/public/v1/results',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,10 +122,12 @@ export interface FileRoutesByFullPath {
   '/proof/$code': typeof ProofCodeRoute
   '/assess/': typeof AssessIndexRoute
   '/employer/audit': typeof AuthenticatedEmployerAuditRoute
+  '/employer/connections': typeof AuthenticatedEmployerConnectionsRoute
   '/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/employer/review': typeof AuthenticatedEmployerReviewRoute
   '/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/employer/': typeof AuthenticatedEmployerIndexRoute
+  '/api/public/v1/results': typeof ApiPublicV1ResultsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -122,10 +137,12 @@ export interface FileRoutesByTo {
   '/proof/$code': typeof ProofCodeRoute
   '/assess': typeof AssessIndexRoute
   '/employer/audit': typeof AuthenticatedEmployerAuditRoute
+  '/employer/connections': typeof AuthenticatedEmployerConnectionsRoute
   '/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/employer/review': typeof AuthenticatedEmployerReviewRoute
   '/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/employer': typeof AuthenticatedEmployerIndexRoute
+  '/api/public/v1/results': typeof ApiPublicV1ResultsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -139,10 +156,12 @@ export interface FileRoutesById {
   '/proof/$code': typeof ProofCodeRoute
   '/assess/': typeof AssessIndexRoute
   '/_authenticated/employer/audit': typeof AuthenticatedEmployerAuditRoute
+  '/_authenticated/employer/connections': typeof AuthenticatedEmployerConnectionsRoute
   '/_authenticated/employer/delta': typeof AuthenticatedEmployerDeltaRoute
   '/_authenticated/employer/review': typeof AuthenticatedEmployerReviewRoute
   '/_authenticated/employer/tasks': typeof AuthenticatedEmployerTasksRoute
   '/_authenticated/employer/': typeof AuthenticatedEmployerIndexRoute
+  '/api/public/v1/results': typeof ApiPublicV1ResultsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -156,10 +175,12 @@ export interface FileRouteTypes {
     | '/proof/$code'
     | '/assess/'
     | '/employer/audit'
+    | '/employer/connections'
     | '/employer/delta'
     | '/employer/review'
     | '/employer/tasks'
     | '/employer/'
+    | '/api/public/v1/results'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -169,10 +190,12 @@ export interface FileRouteTypes {
     | '/proof/$code'
     | '/assess'
     | '/employer/audit'
+    | '/employer/connections'
     | '/employer/delta'
     | '/employer/review'
     | '/employer/tasks'
     | '/employer'
+    | '/api/public/v1/results'
   id:
     | '__root__'
     | '/'
@@ -185,10 +208,12 @@ export interface FileRouteTypes {
     | '/proof/$code'
     | '/assess/'
     | '/_authenticated/employer/audit'
+    | '/_authenticated/employer/connections'
     | '/_authenticated/employer/delta'
     | '/_authenticated/employer/review'
     | '/_authenticated/employer/tasks'
     | '/_authenticated/employer/'
+    | '/api/public/v1/results'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,6 +223,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ProofCodeRoute: typeof ProofCodeRoute
+  ApiPublicV1ResultsRoute: typeof ApiPublicV1ResultsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -279,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerAuditRouteImport
       parentRoute: typeof AuthenticatedEmployerRoute
     }
+    '/_authenticated/employer/connections': {
+      id: '/_authenticated/employer/connections'
+      path: '/connections'
+      fullPath: '/employer/connections'
+      preLoaderRoute: typeof AuthenticatedEmployerConnectionsRouteImport
+      parentRoute: typeof AuthenticatedEmployerRoute
+    }
     '/_authenticated/employer/delta': {
       id: '/_authenticated/employer/delta'
       path: '/delta'
@@ -300,11 +333,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerTasksRouteImport
       parentRoute: typeof AuthenticatedEmployerRoute
     }
+    '/api/public/v1/results': {
+      id: '/api/public/v1/results'
+      path: '/api/public/v1/results'
+      fullPath: '/api/public/v1/results'
+      preLoaderRoute: typeof ApiPublicV1ResultsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedEmployerRouteChildren {
   AuthenticatedEmployerAuditRoute: typeof AuthenticatedEmployerAuditRoute
+  AuthenticatedEmployerConnectionsRoute: typeof AuthenticatedEmployerConnectionsRoute
   AuthenticatedEmployerDeltaRoute: typeof AuthenticatedEmployerDeltaRoute
   AuthenticatedEmployerReviewRoute: typeof AuthenticatedEmployerReviewRoute
   AuthenticatedEmployerTasksRoute: typeof AuthenticatedEmployerTasksRoute
@@ -313,6 +354,7 @@ interface AuthenticatedEmployerRouteChildren {
 
 const AuthenticatedEmployerRouteChildren: AuthenticatedEmployerRouteChildren = {
   AuthenticatedEmployerAuditRoute: AuthenticatedEmployerAuditRoute,
+  AuthenticatedEmployerConnectionsRoute: AuthenticatedEmployerConnectionsRoute,
   AuthenticatedEmployerDeltaRoute: AuthenticatedEmployerDeltaRoute,
   AuthenticatedEmployerReviewRoute: AuthenticatedEmployerReviewRoute,
   AuthenticatedEmployerTasksRoute: AuthenticatedEmployerTasksRoute,
@@ -355,6 +397,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ProofCodeRoute: ProofCodeRoute,
+  ApiPublicV1ResultsRoute: ApiPublicV1ResultsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

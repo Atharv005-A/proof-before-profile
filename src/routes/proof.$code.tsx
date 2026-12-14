@@ -2,6 +2,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { CircleCheck, CircleX, Fingerprint, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 
+import { ProofVerifier } from "@/components/skillproof/proof-verifier";
 import { ScoreRing, formatDuration } from "@/components/skillproof/bits";
 import { SiteHeader } from "@/components/skillproof/brand";
 import { getProof } from "@/lib/skillproof.functions";
@@ -87,7 +88,7 @@ function ProofPage() {
           <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
             <div className="min-w-0">
               <h1 className="font-mono text-3xl font-semibold tracking-tight">{proof.publicCode}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{ROLE_TITLE} task · {date}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{proof.taskTitle} task · {date}</p>
             </div>
             <ScoreRing score={proof.finalScore} size={84} tone={confirmed ? "muted" : held ? "flag" : "proof"} />
           </div>
@@ -116,7 +117,7 @@ function ProofPage() {
         <section className="border-t border-border p-6">
           <h2 className="text-lg font-semibold">Test results</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {TESTS.map((t) => {
+            {proof.tests.map((t) => {
               const passed = proof.testResults.find((r) => r.id === t.id)?.passed === true;
               return (
                 <li key={t.id} className="flex items-start gap-2">
@@ -139,6 +140,7 @@ function ProofPage() {
           </div>
         </footer>
       </article>
+      <ProofVerifier hash={proof.contentHash}/>
     </Shell>
   );
 }

@@ -99,6 +99,37 @@ export type Database = {
           },
         ]
       }
+      employer_api_keys: {
+        Row: {
+          created_at: string
+          employer_id: string
+          id: string
+          key_hash: string
+          key_prefix: string
+          name: string
+          revoked: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          employer_id: string
+          id?: string
+          key_hash: string
+          key_prefix: string
+          name: string
+          revoked?: boolean
+        }
+        Update: {
+          created_at?: string
+          employer_id?: string
+          id?: string
+          key_hash?: string
+          key_prefix?: string
+          name?: string
+          revoked?: boolean
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           company: string

@@ -72,6 +72,8 @@ export type SubmissionDTO = {
 };
 
 export type ProofDTO = {
+  taskTitle: string;
+  tests: {id:string;name:string}[];
   publicCode: string;
   testsPassed: number;
   testsTotal: number;

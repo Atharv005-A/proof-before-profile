@@ -197,6 +197,7 @@ function Index() {
           </ul>
         </section>
 
+        <section className="border-t border-border"><div className="mx-auto max-w-6xl px-4 py-14 sm:px-6"><p className="text-xs font-medium uppercase text-proof">Next chapters</p><h2 className="mt-3 text-3xl">Beyond the first shortlist.</h2><div className="mt-8 grid gap-8 md:grid-cols-3"><div><h3 className="text-xl">Voice-only roles</h3><p className="mt-3 text-sm text-muted-foreground">Future assessments for customer support and other non-technical roles, spoken in the candidate’s own language.</p></div><div><h3 className="text-xl">Rings · RP-4</h3><p className="mt-3 text-sm text-muted-foreground">Planned cryptographic proof-of-work integration. Current records use verifiable SHA-256 fingerprints.</p></div><div><h3 className="text-xl">A local pilot</h3><p className="mt-3 text-sm text-muted-foreground">First 100 candidates and five employers in a city such as Indore or Coimbatore, with published fairness results.</p></div></div></div></section>
         <section className="border-t border-border bg-primary text-primary-foreground">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <p className="font-mono text-xs uppercase tracking-widest text-saffron">Proposed launch plan</p>

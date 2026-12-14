@@ -45,4 +45,4 @@ export const revealCandidate = createServerFn({ method: "POST" })
 
 export const getBiasAudit = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => biasAudit());
+  .handler(async ({context}) => {const rows=await listForEmployer(context.supabase);return biasAudit(rows.map(r=>r.id));});
