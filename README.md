@@ -189,7 +189,7 @@ React 19 / TanStack Start with TanStack Query, Tailwind CSS and shadcn controls.
 - `/employer`: blind ranking and evidence drawer, merit-based shortlist, logged identity reveal.
 - `/employer/tasks`: JD generation, editable weights totaling 100, reference calibration and publication.
 - `/employer/review`, `/employer/delta`, `/employer/audit`: human review, illustrative college-tier vs skill ordering and aggregate fairness/reveal reports.
-- `/employer/connections`: create/revoke read-only keys; `GET /api/public/v1/results` returns the owner's latest 100 task results. Never returns identity before eligible shortlist and reveal. This is a generic ATS interface, not a Workday/Lever plug-in.
+- `/employer/connections`: create/revoke read-only keys; `GET /api/public/v1/results` returns the owner's latest 100 task results without personal information. Identity remains in the authenticated employer workspace. This is a generic ATS interface, not a Workday/Lever plug-in.
 - `/proof/:code`: public, identity-free score record and code fingerprint comparison.
 
 Test results contribute 60 points, the weighted rubric 40. Reviewer scores replace the AI rubric score. Below 70 overall cannot be shortlisted; unresolved flags are held, not auto-rejected. Confidence below 70, authenticity below 60, or unavailable AI evaluation requires review. These are prototype thresholds, not validated cheating detectors. College tier and language analytics are descriptive, not statistical certification.

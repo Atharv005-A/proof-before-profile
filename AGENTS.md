@@ -37,4 +37,4 @@ use the editor.
 - AI output is strict structured data with human review on unavailable, low-confidence or contradictory explain-back results; never automatically replay an ambiguous generation.
 - The `/assess` parent renders an Outlet with the built-in assessment at its index and published custom tasks at `/assess/$taskId`; both reuse CandidateAssessment.
 - Offline app registration uses one guarded wrapper and VitePWA generateSW; cache only the public built-in assessment navigation and hashed assets, never private employer pages or OAuth.
-- Read-only ATS access uses per-employer SHA-256-hashed keys verified by the public handler, with results limited to owned tasks and no unrevealed identity.
+- Read-only ATS access uses per-employer SHA-256-hashed keys verified by the public handler and the tested `projectATSResults` projection; export only owned-task blind results, keeping all personal information inside the authenticated workspace.

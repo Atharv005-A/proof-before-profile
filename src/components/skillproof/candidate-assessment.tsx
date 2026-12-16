@@ -157,13 +157,13 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
         </section>
         <form onSubmit={start} className="space-y-5">
           <h2 className="text-2xl font-semibold">Your details</h2>
-          <label className="block space-y-2 text-sm font-medium"><span>{s.name}</span><Input required minLength={2} maxLength={120} autoComplete="name" value={details.fullName} onChange={(e) => setDetails({ ...details, fullName: e.target.value })} className="h-11 bg-card" /></label>
-          <label className="block space-y-2 text-sm font-medium"><span>{s.college}</span><Input required minLength={2} maxLength={160} value={details.college} onChange={(e) => setDetails({ ...details, college: e.target.value })} className="h-11 bg-card" /></label>
-          <label className="block space-y-2 text-sm font-medium"><span>{s.tier}</span><select value={details.tier} onChange={(e) => setDetails({ ...details, tier: Number(e.target.value) })} className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm">{s.tiers.map((tier, i) => <option value={i + 1} key={tier}>{tier}</option>)}</select></label>
-          <label className="block space-y-2 text-sm font-medium"><span>{s.email}</span><Input type="email" maxLength={200} autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} className="h-11 bg-card" /></label>
+          <label className="block space-y-2 text-sm font-medium"><span>{s.name}</span><Input disabled={!restored} required minLength={2} maxLength={120} autoComplete="name" value={details.fullName} onChange={(e) => setDetails({ ...details, fullName: e.target.value })} className="h-11 bg-card" /></label>
+          <label className="block space-y-2 text-sm font-medium"><span>{s.college}</span><Input disabled={!restored} required minLength={2} maxLength={160} value={details.college} onChange={(e) => setDetails({ ...details, college: e.target.value })} className="h-11 bg-card" /></label>
+          <label className="block space-y-2 text-sm font-medium"><span>{s.tier}</span><select disabled={!restored} value={details.tier} onChange={(e) => setDetails({ ...details, tier: Number(e.target.value) })} className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm">{s.tiers.map((tier, i) => <option value={i + 1} key={tier}>{tier}</option>)}</select></label>
+          <label className="block space-y-2 text-sm font-medium"><span>{s.email}</span><Input disabled={!restored} type="email" maxLength={200} autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} className="h-11 bg-card" /></label>
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-proof" />{s.watchBody}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button size="lg" className="h-auto min-h-11 w-full whitespace-normal py-3" type="submit"><Lock />{s.start}<ArrowRight /></Button>
+          <Button size="lg" className="h-auto min-h-11 w-full whitespace-normal py-3" type="submit" disabled={!restored}><Lock />{s.start}<ArrowRight /></Button>
         </form>
       </div>}
 
