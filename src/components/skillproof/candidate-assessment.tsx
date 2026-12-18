@@ -12,12 +12,17 @@ import { runTests } from "@/lib/run-tests";
 import type { AssessmentTask } from "@/lib/assessment-task";
 import { explainBack } from "@/lib/tasks.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { ProctorSession } from "./proctor-session";
+import { DEFAULT_PROCTORING,emptyReport,type ProctorReport } from "@/lib/proctoring";
 import { VoiceAnswer } from "./voice-answer";
 import { submitAssessment } from "@/lib/skillproof.functions";
 import { LANGUAGES, submitInputSchema, type Language } from "@/lib/skillproof.schemas";
 import { ROLE_TITLE, STARTER_CODE, TESTS, type TestResult } from "@/lib/task";
 
 export function CandidateAssessment({task}:{task?:AssessmentTask}) {
+  const monitoring=task?.proctoring??DEFAULT_PROCTORING;
+  const proctor=useRef<ProctorReport>(emptyReport());
+  const snapshots=useRef<{index:number;jpeg:string}[]>([]);
   const tests=task?.tests??TESTS;
   const roleTitle=task?.title??ROLE_TITLE;
   const generateQuestions=useServerFn(explainBack);
@@ -25,7 +30,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const [language, setLanguage] = useState<Language>("en");
   const strings = STRINGS[language];
   const s = task ? {...strings,introTitle:task.title,taskTitle:task.title,taskBrief:task.brief,rules:[]} : strings;
-  const [stage, setStage] = useState<"details" | "task" | "done">("details");
+  const [stage, setStage] = useState<"details" | "permission" | "task" | "done">("details");
   const [details, setDetails] = useState({ fullName: "", college: "", email: "", tier: 3 });
   const [code, setCode] = useState(task?.starterCode??STARTER_CODE);
   const [explanation, setExplanation] = useState("");
@@ -47,7 +52,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const [restored,setRestored]=useState(false);
   const draftKey=`skillproof-draft-${task?.id??'default'}`;
   const locked = busy !== null;
-  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(d.stage==='task'&&d.details){setDetails(d.details);setStage('task');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
+  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(d.stage==='task'&&d.details){setDetails(d.details);setStage('permission');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
   useEffect(()=>{if(!restored)return;try{if(stage==='done'){localStorage.removeItem(draftKey);return;}localStorage.setItem(draftKey,JSON.stringify({code,explanation,details,stage,elapsed,events:events.current,counts,questions,answers}));}catch{}},[restored,code,explanation,details,stage,elapsed,counts,questions,answers,draftKey]);
   useEffect(()=>{if(pending&&!offline&&busy===null){setPending(false);void execute(true);}},[pending,offline,busy]);
 
@@ -88,7 +93,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your details."); return; }
     setError("");
     started.current = performance.now();
-    setStage("task");
+    setStage("permission");
   }
 
   function changeText(e: ChangeEvent<HTMLTextAreaElement>, previous: string, update: (value: string) => void) {
@@ -122,7 +127,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
       setResults(next);
       record("run", next.filter((r) => r.passed).length);
       if (handIn) {
-        const data = submitInputSchema.parse({ ...(task?{taskId:task.id}:{}), answers:questions.map((question,i)=>({question,answer:answers[i]??''})), ...details, language, code, explanation, events: events.current, testResults: next.map(({ id, passed }) => ({ id, passed })) });
+        const data = submitInputSchema.parse({ ...(task?{taskId:task.id}:{}), answers:questions.map((question,i)=>({question,answer:answers[i]??''})), ...details, proctoring:proctor.current,snapshots:snapshots.current, language, code, explanation, events: events.current, testResults: next.map(({ id, passed }) => ({ id, passed })) });
         inFlight.current = true;
         const saved = await submit({ data });
         setProof(saved);
@@ -144,7 +149,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
         <label className="flex items-center gap-2 text-sm"><Languages className="size-4 text-muted-foreground" /><span className="sr-only">Assessment language</span><select aria-label="Assessment language" value={language} disabled={locked} onChange={(e) => { const next = LANGUAGES.find((l) => l === e.target.value); if (next) setLanguage(next); }} className="h-9 max-w-40 rounded-md border border-input bg-background px-3 text-foreground">{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>)}</select></label>
       </div>
       <ol className="mt-6 flex flex-wrap gap-x-8 gap-y-3 text-xs font-medium text-muted-foreground" aria-label="Assessment progress">
-        {["Your details", "The challenge", "Your proof"].map((label, i) => { const current = stage === "details" ? 0 : stage === "task" ? 1 : 2; return <li key={label} aria-current={i === current ? "step" : undefined} className={`flex items-center gap-2 ${i <= current ? "text-proof" : ""}`}><span className={`flex size-6 items-center justify-center rounded-full border ${i <= current ? "border-proof bg-proof-soft" : "border-border"}`}>{i < current ? <Check className="size-3" /> : i + 1}</span>{label}</li>; })}
+        {["Your details", "The challenge", "Your proof"].map((label, i) => { const current = stage === "details" ? 0 : stage === "task" || stage === "permission" ? 1 : 2; return <li key={label} aria-current={i === current ? "step" : undefined} className={`flex items-center gap-2 ${i <= current ? "text-proof" : ""}`}><span className={`flex size-6 items-center justify-center rounded-full border ${i <= current ? "border-proof bg-proof-soft" : "border-border"}`}>{i < current ? <Check className="size-3" /> : i + 1}</span>{label}</li>; })}
       </ol>
 
       {stage === "details" && <div className="grid gap-10 py-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
@@ -152,7 +157,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
           <p className="text-sm font-medium text-proof">SkillProof · Proof over pedigree</p>
           <h1 className="mt-4 max-w-lg text-4xl font-semibold leading-tight sm:text-5xl">{s.introTitle}<span className="text-proof">.</span></h1>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-muted-foreground">{s.introBody}</p>
-          <div className="mt-8 flex flex-wrap gap-5 text-sm"><span className="flex items-center gap-2"><Clock3 className="size-4 text-proof" /> About 20 minutes</span><span className="flex items-center gap-2"><Code2 className="size-4 text-proof" /> JavaScript</span><span className="flex items-center gap-2"><FileCheck2 className="size-4 text-proof" /> {tests.length} test cases</span></div>
+          <div className="mt-8 flex flex-wrap gap-5 text-sm"><span className="flex items-center gap-2"><Clock3 className="size-4 text-proof" /> About 20 minutes</span><span className="flex items-center gap-2"><Code2 className="size-4 text-proof" /> {task?.codeLanguage??"JavaScript"}</span><span className="flex items-center gap-2"><FileCheck2 className="size-4 text-proof" /> {tests.length} test cases</span></div>
           <div className="mt-10 border-t border-border pt-6"><Lock className="size-7 text-proof" /><h2 className="mt-3 text-xl font-semibold">Your work speaks first</h2><p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{s.sealedNote}</p></div>
         </section>
         <form onSubmit={start} className="space-y-5">
@@ -167,6 +172,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
         </form>
       </div>}
 
+      {(stage === "permission" || stage === "task")&&<ProctorSession active={stage==="task"} settings={monitoring} onReady={()=>{started.current=performance.now();setElapsed(0);setStage("task");}} onReport={(r,pictures)=>{proctor.current=r;snapshots.current=pictures;}}/>}
       {stage === "task" && <>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl font-semibold">{s.taskTitle}</h1><span className="flex items-center gap-2 font-mono text-sm text-muted-foreground"><Clock3 className="size-4" />{Math.floor(elapsed / 60).toString().padStart(2, "0")}:{(elapsed % 60).toString().padStart(2, "0")}</span></div>
         <div className={`mt-6 grid gap-8 ${focusMode?"":"lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"}`}>
@@ -174,13 +180,13 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
             <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">The brief</h2><Button variant="outline" size="sm" onClick={listen}>{speaking ? <Square /> : <Volume2 />}{speaking ? s.stop : s.listen}</Button></div>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{s.taskBrief}</p>
             <ol className="mt-5 space-y-3 text-sm leading-relaxed">{s.rules.map((rule, i) => <li key={rule} className="flex gap-3"><span className="font-mono text-proof">0{i + 1}</span><span>{rule}</span></li>)}</ol>
-            <h3 className="mt-6 font-sans text-sm font-medium">{s.example}</h3><pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-4 font-mono text-xs leading-6">{'[\n  { customer: "Meera", total: 125.5, orders: 2 },\n  { customer: "Dev", total: 50, orders: 1 }\n]'}</pre>
+            <h3 className="mt-6 font-sans text-sm font-medium">{s.example}</h3><pre className="mt-2 overflow-x-auto rounded-md bg-secondary p-4 font-mono text-xs leading-6">{task?task.tests[0]?.expected:'[\n  { customer: "Meera", total: 125.5, orders: 2 },\n  { customer: "Dev", total: 50, orders: 1 }\n]'}</pre>
             <div className="mt-6 border-t border-border pt-5"><h3 className="flex items-center gap-2 font-sans text-sm font-medium"><ShieldCheck className="size-4 text-proof" />{s.watchTitle}</h3><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{s.watchBody}</p><dl className="mt-4 grid grid-cols-2 gap-4">{([[s.keystrokes, counts.key], [s.corrections, counts.del], [s.pastes, counts.paste], [s.leftWindow, counts.blur]] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 font-mono text-lg">{value}</dd></div>)}</dl></div>
           </section>
           <section className="min-w-0">
             <Button variant="ghost" size="sm" className="mb-2" onClick={()=>setFocusMode(!focusMode)}>{focusMode?<Minimize2/>:<Maximize2/>}{focusMode?"Show brief":"Focus mode"}</Button>
-            <div className="overflow-hidden rounded-md border border-border bg-code text-code-foreground"><div className="flex h-11 items-center justify-between border-b border-code-foreground/15 px-4 text-xs"><label htmlFor="candidate-code" className="flex items-center gap-2"><Code2 className="size-4" />{s.yourCode}</label><span className="font-mono">solution.js</span></div><textarea id="candidate-code" value={code} maxLength={20000} disabled={locked||questions.length>0} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => { changeText(e, code, setCode); setResults(null); }} onPaste={(e) => record("paste", e.clipboardData.getData("text").length)} className="block min-h-80 w-full resize-y bg-code p-4 font-mono text-sm leading-6 text-code-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" /></div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span aria-live="polite" className="text-xs text-muted-foreground">{results ? s.testsPassed(results.filter((r) => r.passed).length, tests.length) : "Ready to test"}</span><Button variant="outline" onClick={() => void execute()} disabled={locked}>{busy === "run" ? <Loader2 className="animate-spin" /> : <Play />}{s.runTests}</Button></div>
+            <div className="overflow-hidden rounded-md border border-border bg-code text-code-foreground"><div className="flex h-11 items-center justify-between border-b border-code-foreground/15 px-4 text-xs"><label htmlFor="candidate-code" className="flex items-center gap-2"><Code2 className="size-4" />{s.yourCode}</label><span className="font-mono">{task?.codeLanguage==="python"?"solution.py":task?.codeLanguage==="sql"?"query.sql":"solution.js"}</span></div><textarea id="candidate-code" value={code} maxLength={20000} disabled={locked||questions.length>0} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => { changeText(e, code, setCode); setResults(null); }} onPaste={(e) => record("paste", e.clipboardData.getData("text").length)} className="block min-h-80 w-full resize-y bg-code p-4 font-mono text-sm leading-6 text-code-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" /></div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span aria-live="polite" className="text-xs text-muted-foreground">{results ? s.testsPassed(results.filter((r) => r.passed).length, tests.length) : task?.workspace==="terminal"?"Terminal · stdin / stdout":task?.workspace==="sql"?"SQLite · seeded test tables":"Ready to test"}</span><Button variant="outline" onClick={() => void execute()} disabled={locked}>{busy === "run" ? <Loader2 className="animate-spin" /> : <Play />}{task?.workspace==="terminal"?"Run program":task?.workspace==="sql"?"Run query":s.runTests}</Button></div>
             {results && <ul className="mt-4 divide-y divide-border border-y border-border">{tests.map((test) => { const result = results.find((r) => r.id === test.id); return <li key={test.id} className="flex items-start gap-2 py-2.5 text-xs">{result?.passed ? <CircleCheck className="size-4 shrink-0 text-proof" /> : <CircleX className="size-4 shrink-0 text-destructive" />}<div><span>{test.name}</span><span className="sr-only">{result?.passed ? " — passed" : " — failed"}</span>{result?.error && <p className="mt-1 break-all font-mono text-muted-foreground">{result.error}</p>}</div></li>; })}</ul>}
             <label className="mt-6 block space-y-2 text-sm font-medium"><span>{s.explain}</span><Textarea disabled={locked} value={explanation} maxLength={1000} onChange={(e) => changeText(e, explanation, setExplanation)} onPaste={(e) => record("paste", e.clipboardData.getData("text").length)} placeholder={s.explainHint} className="min-h-24 bg-card" /></label>
             <VoiceAnswer language={language} disabled={locked} append={text=>setExplanation(prev=>(prev+' '+text).trim().slice(0,1000))}/>

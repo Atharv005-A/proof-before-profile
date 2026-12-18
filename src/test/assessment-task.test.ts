@@ -9,3 +9,9 @@ describe('assessment rules',()=>{
  it('routes contradictory explain-back to review',()=>{expect(needsAIReview(100,59)).toBe(true);expect(needsAIReview(100,60)).toBe(false);});
  it('holds unavailable AI evaluation for a human',()=>{expect(needsAIReview(null,null)).toBe(true);});
 });
+describe('workspace contracts',()=>{
+ it('defaults legacy tasks to JavaScript editor',()=>{const t=taskDraftSchema.parse(task);expect(t.workspace).toBe('editor');expect(t.codeLanguage).toBe('javascript');});
+ it('requires SQL language and workspace together',()=>{expect(taskDraftSchema.safeParse({...task,codeLanguage:'sql'}).success).toBe(false);expect(taskDraftSchema.safeParse({...task,workspace:'sql',codeLanguage:'python'}).success).toBe(false);});
+ it('requires terminal stdin and stdout strings',()=>{expect(taskDraftSchema.safeParse({...task,workspace:'terminal'}).success).toBe(false);expect(taskDraftSchema.safeParse({...task,workspace:'terminal',tests:task.tests.map(t=>({...t,input:'"hello"',expected:'"hello\\n"'}))}).success).toBe(true);});
+ it('validates SQL seed and result rows',()=>{expect(taskDraftSchema.safeParse({...task,workspace:'sql',codeLanguage:'sql',tests:task.tests.map(t=>({...t,input:'{"seed":"CREATE TABLE t(x);"}',expected:'[[1]]'}))}).success).toBe(true);});
+});

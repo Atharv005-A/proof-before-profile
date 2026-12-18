@@ -1,5 +1,6 @@
 // Client-safe shapes shared by the pages and the server functions.
 import { z } from "zod";
+import { reportSchema, snapshotsSchema, type ProctorReport } from "./proctoring";
 
 import type { Integrity } from "./integrity";
 
@@ -8,6 +9,8 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const submitInputSchema = z.object({
   taskId: z.uuid().optional(),
+  proctoring: reportSchema.optional(),
+  snapshots: snapshotsSchema.default([]),
   answers: z.array(z.object({question:z.string().max(400),answer:z.string().max(1500)})).max(3).default([]),
   fullName: z.string().trim().min(2).max(120),
   college: z.string().trim().min(2).max(160),
@@ -43,6 +46,7 @@ export type StoredTestResult = { id: string; passed: boolean };
 export type Identity = { fullName: string; college: string; tier: number };
 
 export type SubmissionDTO = {
+  proctoring?: ProctorReport | null;
   id: string;
   publicCode: string;
   language: string;

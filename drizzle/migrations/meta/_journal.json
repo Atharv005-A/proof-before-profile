@@ -36,6 +36,13 @@
       "when": 1797224148693,
       "tag": "0004_employer_ats_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797557388836,
+      "tag": "0005_role_workspaces_proctoring",
+      "breakpoints": true
     }
   ]
 }

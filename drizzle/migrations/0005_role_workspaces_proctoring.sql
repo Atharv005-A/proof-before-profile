@@ -1,0 +1,4 @@
+ALTER TABLE public.assessment_tasks ADD COLUMN workspace text NOT NULL DEFAULT 'editor', ADD COLUMN code_language text NOT NULL DEFAULT 'javascript', ADD COLUMN function_name text NOT NULL DEFAULT 'solve', ADD COLUMN proctoring jsonb NOT NULL DEFAULT '{"fullscreen":"optional","tabs":"optional","camera":"optional","gaze":"optional","microphone":"optional","screen":"optional"}'::jsonb;
+UPDATE public.assessment_tasks SET function_name=coalesce(substring(starter_code from 'function\s+([a-zA-Z_$][a-zA-Z0-9_$]*)'),'solve');
+ALTER TABLE public.submissions ADD COLUMN proctoring jsonb;
+COMMENT ON COLUMN public.submissions.proctoring IS 'Browser-reported review signals, never proof of misconduct. Private evidence paths only; no public exports.';

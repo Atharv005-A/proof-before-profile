@@ -1,5 +1,6 @@
 // Browser only: runs the candidate's code in a throwaway Web Worker so it cannot touch the page
 // and can be killed if it loops forever. The server runtime cannot evaluate code.
+import { WORKSPACE_WORKER } from "./workspace-worker";
 import type { AssessmentTask } from "./assessment-task";
 import { TESTS, type TestResult } from "./task";
 
@@ -30,7 +31,7 @@ self.onmessage = function (e) {
 
 export function runTests(code: string, timeoutMs = 3000, task?: AssessmentTask): Promise<TestResult[]> {
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" }));
+    const url = URL.createObjectURL(new Blob([task&&(task.workspace!=='editor'||task.codeLanguage!=='javascript')?WORKSPACE_WORKER:WORKER_SOURCE], { type: "text/javascript" }));
     const worker = new Worker(url);
     const finish = (results: TestResult[]) => {
       clearTimeout(timer);
@@ -39,9 +40,9 @@ export function runTests(code: string, timeoutMs = 3000, task?: AssessmentTask):
       resolve(results);
     };
     const fail = (error: string) => finish((task?.tests ?? TESTS).map((t) => ({ id: t.id, passed: false, error })));
-    const timer = setTimeout(() => fail("Timed out after 3 seconds"), timeoutMs);
-    worker.onmessage = (e: MessageEvent<TestResult[]>) => finish(e.data);
+    let timer = setTimeout(() => fail("Runtime could not load. Check your connection and try again."), task&&task.codeLanguage!=="javascript"?90000:timeoutMs);
+    worker.onmessage = (e: MessageEvent<TestResult[] | {ready?:boolean;results?:TestResult[];error?:string}>) => {if(Array.isArray(e.data)){finish(e.data);return;}if(e.data.ready){clearTimeout(timer);timer=setTimeout(()=>fail("Program execution timed out"),timeoutMs);}else if(e.data.results)finish(e.data.results);else if(e.data.error)fail(e.data.error);};
     worker.onerror = () => fail("The code could not be run");
-    worker.postMessage({ code, functionName: task?.functionName ?? "summarizeOrders", tests: task ? task.tests.map(t=>({...t,input:JSON.parse(t.input),expected:JSON.parse(t.expected)})) : TESTS });
+    worker.postMessage({ code, language:task?.codeLanguage??'javascript',workspace:task?.workspace??'editor',functionName: task?.functionName ?? "summarizeOrders", tests: task ? task.tests.map(t=>({...t,input:JSON.parse(t.input),expected:JSON.parse(t.expected)})) : TESTS });
   });
 }

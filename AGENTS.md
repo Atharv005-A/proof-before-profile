@@ -38,3 +38,6 @@ use the editor.
 - The `/assess` parent renders an Outlet with the built-in assessment at its index and published custom tasks at `/assess/$taskId`; both reuse CandidateAssessment.
 - Offline app registration uses one guarded wrapper and VitePWA generateSW; cache only the public built-in assessment navigation and hashed assets, never private employer pages or OAuth.
 - Read-only ATS access uses per-employer SHA-256-hashed keys verified by the public handler and the tested `projectATSResults` projection; export only owned-task blind results, keeping all personal information inside the authenticated workspace.
+
+- Proctoring uses shared pure review rules and lazy browser-only monitoring; store only redacted camera snapshots in private storage, never audio/video or screen captures, to preserve blind hiring.
+- Workspace runners execute in disposable browser workers (JavaScript, Python, SQL), never the server; shared task contracts distinguish JSON-function, stdin/stdout and SQL seed/result tests.

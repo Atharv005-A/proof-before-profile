@@ -19,44 +19,56 @@ export type Database = {
           brief: string
           calibration_code: string
           calibration_score: number | null
+          code_language: string
           created_at: string
           employer_id: string
+          function_name: string
           id: string
           job_description: string
+          proctoring: NonNullable<Json>
           published: boolean
           rubric: NonNullable<Json>
           starter_code: string
           tests: NonNullable<Json>
           title: string
+          workspace: string
         }
         ComputedFields: never
         Insert: {
           brief?: string
           calibration_code?: string
           calibration_score?: number | null
+          code_language?: string
           created_at?: string
           employer_id: string
+          function_name?: string
           id?: string
           job_description?: string
+          proctoring?: NonNullable<Json>
           published?: boolean
           rubric?: NonNullable<Json>
           starter_code?: string
           tests?: NonNullable<Json>
           title?: string
+          workspace?: string
         }
         Update: {
           brief?: string
           calibration_code?: string
           calibration_score?: number | null
+          code_language?: string
           created_at?: string
           employer_id?: string
+          function_name?: string
           id?: string
           job_description?: string
+          proctoring?: NonNullable<Json>
           published?: boolean
           rubric?: NonNullable<Json>
           starter_code?: string
           tests?: NonNullable<Json>
           title?: string
+          workspace?: string
         }
         Relationships: []
       }
@@ -203,6 +215,7 @@ export type Database = {
           integrity_flagged: boolean
           is_synthetic: boolean
           language: string
+          proctoring: Json | null
           public_code: string
           review_decision: string
           reviewed_at: string | null
@@ -234,6 +247,7 @@ export type Database = {
           integrity_flagged?: boolean
           is_synthetic?: boolean
           language?: string
+          proctoring?: Json | null
           public_code: string
           review_decision?: string
           reviewed_at?: string | null
@@ -264,6 +278,7 @@ export type Database = {
           integrity_flagged?: boolean
           is_synthetic?: boolean
           language?: string
+          proctoring?: Json | null
           public_code?: string
           review_decision?: string
           reviewed_at?: string | null

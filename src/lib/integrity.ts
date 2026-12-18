@@ -3,7 +3,7 @@ export type TelemetryKind = "key" | "del" | "paste" | "blur" | "focus" | "run";
 export type TelemetryEvent = { t: number; k: TelemetryKind; n?: number | undefined };
 
 export type IntegrityFlag = {
-  id: "inhuman-burst" | "no-revisions" | "paste-heavy" | "large-paste" | "uniform-cadence" | "focus-loss" | "evaluation-review";
+  id: "inhuman-burst" | "no-revisions" | "paste-heavy" | "large-paste" | "uniform-cadence" | "focus-loss" | "evaluation-review" | "proctoring-review";
   severity: "high" | "medium";
   title: string;
   detail: string;
@@ -22,7 +22,7 @@ export type IntegrityMetrics = {
 };
 export type TimelineEntry = {
   t: number;
-  kind: "start" | "paste" | "blur" | "focus" | "run" | "burst" | "submit";
+  kind: "start" | "paste" | "blur" | "focus" | "run" | "burst" | "submit" | "proctor";
   label: string;
 };
 export type Integrity = {

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Database } from "@/integrations/supabase/types";
 
+import { reportSchema, DEFAULT_PROCTORING, settingsSchema, canStartProctoring, analyzeProctoring } from "./proctoring";
 import { analyzeIntegrity, type Integrity } from "./integrity";
 import { PASS_BAR, canRevealIdentity, canShortlist, finalScore } from "./scoring";
 import type {
@@ -49,7 +50,7 @@ const integritySchema = z.object({
   }),
   flags: z.array(
     z.object({
-      id: z.enum(["inhuman-burst", "no-revisions", "paste-heavy", "large-paste", "uniform-cadence", "focus-loss", "evaluation-review"]),
+      id: z.enum(["inhuman-burst", "no-revisions", "paste-heavy", "large-paste", "uniform-cadence", "focus-loss", "evaluation-review", "proctoring-review"]),
       severity: z.enum(["high", "medium"]),
       title: z.string(),
       detail: z.string(),
@@ -59,7 +60,7 @@ const integritySchema = z.object({
   timeline: z.array(
     z.object({
       t: z.number(),
-      kind: z.enum(["start", "paste", "blur", "focus", "run", "burst", "submit"]),
+      kind: z.enum(["start", "paste", "blur", "focus", "run", "burst", "submit", "proctor"]),
       label: z.string(),
     }),
   ),
@@ -91,6 +92,7 @@ function decision(value: string): "none" | "cleared" | "confirmed" {
 
 function toDTO(row: Row, identity: Identity | null): SubmissionDTO {
   return {
+    proctoring:row.proctoring?reportSchema.safeParse(row.proctoring).data??null:null,
     id: row.id,
     publicCode: row.public_code,
     language: row.language,
@@ -134,10 +136,16 @@ function newPublicCode(): string {
 export async function createSubmission(input: SubmitInput): Promise<{ publicCode: string; finalScore: number }> {
   let custom = null;
   if(input.taskId){ const {data}=await supabaseAdmin.from('assessment_tasks').select('*').eq('id',input.taskId).eq('published',true).maybeSingle(); if(!data)throw new Error('Assessment unavailable.');custom=data; }
-  const task = custom ? taskDraftSchema.parse({title:custom.title,brief:custom.brief,starterCode:custom.starter_code,functionName:custom.starter_code.match(/function\s+([\w$]+)/)?.[1]??'solve',tests:custom.tests,rubric:custom.rubric}) : {title:'Order summary',brief:'Write summarizeOrders(orders). Ignore cancelled orders and invalid/non-positive amounts. Numeric text counts. Aggregate by customer, round totals to 2 decimals, sort by total descending then customer ascending.',starterCode:'function summarizeOrders(orders) {}',functionName:'summarizeOrders',tests:TESTS.map(t=>({...t,input:JSON.stringify(t.input),expected:JSON.stringify(t.expected)})),rubric:[{id:'correctness',label:'Correctness',weight:25},{id:'edge_cases',label:'Edge cases',weight:25},{id:'readability',label:'Readability',weight:25},{id:'efficiency',label:'Efficiency',weight:25}]};
+  const task = custom ? taskDraftSchema.parse({title:custom.title,brief:custom.brief,starterCode:custom.starter_code,functionName:custom.function_name,workspace:custom.workspace,codeLanguage:custom.code_language,proctoring:custom.proctoring,tests:custom.tests,rubric:custom.rubric}) : {title:'Order summary',brief:'Write summarizeOrders(orders). Ignore cancelled orders and invalid/non-positive amounts. Numeric text counts. Aggregate by customer, round totals to 2 decimals, sort by total descending then customer ascending.',starterCode:'function summarizeOrders(orders) {}',functionName:'summarizeOrders',tests:TESTS.map(t=>({...t,input:JSON.stringify(t.input),expected:JSON.stringify(t.expected)})),rubric:[{id:'correctness',label:'Correctness',weight:25},{id:'edge_cases',label:'Edge cases',weight:25},{id:'readability',label:'Readability',weight:25},{id:'efficiency',label:'Efficiency',weight:25}]};
+  const settings=custom?settingsSchema.parse(custom.proctoring):DEFAULT_PROCTORING;
+  if(Object.values(settings).includes('required')&&(!input.proctoring||!canStartProctoring(settings,input.proctoring)))throw new Error('Required monitoring is not active.');
+  if(input.proctoring&&!input.proctoring.consented)throw new Error('Monitoring consent missing.');
+  if(input.snapshots.length&&!input.proctoring?.consented)throw new Error('Evidence consent missing.');
+  const proctoring=input.proctoring?{...input.proctoring,alerts:input.proctoring.alerts.map(({snapshot,...a})=>a)}:null;
   const results: StoredTestResult[] = task.tests.map(t=>({id:t.id,passed:input.testResults.find(r=>r.id===t.id)?.passed===true}));
   const testsPassed = results.filter(r=>r.passed).length;
   const integrity = analyzeIntegrity(input.events,input.code.length,task.tests.length);
+  if(proctoring){const flags=analyzeProctoring(proctoring,settings);integrity.flags.push(...flags);integrity.flagged=integrity.flagged||integrity.flags.some(f=>f.severity==='high')||integrity.flags.filter(f=>f.severity==='medium').length>=2;integrity.timeline.push(...proctoring.alerts.map(a=>({t:Math.round(a.t/1000),kind:'proctor' as const,label:a.detail})));integrity.timeline.sort((a,b)=>a.t-b.t);}
   let evaluation = null;
   try { evaluation = await evaluateWork(task,input.code,input.explanation,input.answers,custom?{code:custom.calibration_code,score:custom.calibration_score}:undefined); } catch { /* retain work for human review; never retry ambiguous AI failures */ }
   const rubric:Rubric|null=evaluation?{model:'openai/gpt-6-astra',summary:evaluation.summary,criteria:task.rubric.map(c=>({id:c.id,label:c.label,score:Math.round((evaluation?.criteria.find(x=>x.id===c.id)?.score??0)*c.weight/100*.4*10)/10,max:c.weight*.4,comment:evaluation?.criteria.find(x=>x.id===c.id)?.comment??'Not scored'}))}:null;
@@ -147,9 +155,14 @@ export async function createSubmission(input: SubmitInput): Promise<{ publicCode
   const score=finalScore({testsPassed,testsTotal:task.tests.length,aiScore,reviewerScore:null});
   const publicCode = newPublicCode();
 
+  const submissionId=crypto.randomUUID();
+  const uploaded:string[]=[];
+  try {for(const shot of input.snapshots){if(!proctoring?.alerts[shot.index])throw new Error('Invalid evidence event');const bytes=Uint8Array.from(atob(shot.jpeg.split(',')[1]??''),c=>c.charCodeAt(0));if(bytes.length>64000||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw new Error('Invalid JPEG evidence');const path=`${submissionId}/${shot.index}.jpg`;const {error}=await supabaseAdmin.storage.from('proctoring-evidence').upload(path,bytes,{contentType:'image/jpeg',upsert:false});if(error)throw new Error('Could not save evidence');uploaded.push(path);const a=proctoring.alerts[shot.index];if(a)Object.assign(a,{snapshot:path});}}catch(error){if(uploaded.length)await supabaseAdmin.storage.from('proctoring-evidence').remove(uploaded);throw error;}
   const { data, error } = await supabaseAdmin
     .from("submissions")
     .insert({
+      id:submissionId,
+      proctoring,
       public_code: publicCode,
       task_id: input.taskId ?? "order-summary",
       ai_confidence: evaluation?.confidence ?? null,
@@ -171,6 +184,7 @@ export async function createSubmission(input: SubmitInput): Promise<{ publicCode
     .select("id")
     .single();
   if (error || !data) {
+    if(uploaded.length)await supabaseAdmin.storage.from("proctoring-evidence").remove(uploaded);
     console.error("Saving submission failed", error);
     throw new Error("Could not save the submission");
   }
@@ -183,6 +197,7 @@ export async function createSubmission(input: SubmitInput): Promise<{ publicCode
     email: input.email === "" ? null : input.email,
   });
   if (identityError) {
+    if(uploaded.length)await supabaseAdmin.storage.from("proctoring-evidence").remove(uploaded);
     console.error("Saving identity failed", identityError);
     await supabaseAdmin.from("submissions").delete().eq("id", data.id);
     throw new Error("Could not save the submission");

@@ -9,3 +9,10 @@
 - [ ] Published-device PWA installation and caching verification — waits on publishing
 - [ ] Bhashini live translation and ASR — blocked on user's API key
 - [ ] Judge0 server-side sandbox — blocked on user's service credentials
+
+## Proctored assessments and role workspaces
+- [ ] Per-role workspaces, languages and monitoring settings
+- [ ] Browser Python, SQL and terminal execution
+- [ ] Permission gate, fullscreen, tabs, camera, gaze, microphone and screen monitoring
+- [ ] Private redacted snapshots and employer review evidence
+- [ ] Rule tests and candidate/employer verification
