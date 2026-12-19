@@ -10,6 +10,6 @@ export type AssessmentTask=TaskDraft & {id:string;jobDescription:string;calibrat
 export const LOW_CONFIDENCE=70; export const AUTHENTICITY_BAR=60;
 export function needsAIReview(confidence:number|null, authenticity:number|null) { return confidence===null||confidence<LOW_CONFIDENCE||(authenticity!==null&&authenticity<AUTHENTICITY_BAR); }
 export function weightedRubric(criteria:{score:number;weight:number}[]){return Math.round(criteria.reduce((n,c)=>n+Math.max(0,Math.min(100,c.score))*c.weight/100,0)*.4);}
-export function workspaceTestInputValid(workspace:TaskDraft['workspace'],input:string,expected:string) {
+export function workspaceTestInputValid(workspace:z.infer<typeof workspaceSchema>,input:string,expected:string) {
  try {const i:unknown=JSON.parse(input),e:unknown=JSON.parse(expected);if(workspace==='terminal')return typeof i==='string'&&typeof e==='string';if(workspace==='sql')return !!i&&typeof i==='object'&&'seed' in i&&typeof i.seed==='string'&&Array.isArray(e)&&e.every(Array.isArray);return true;}catch{return false;}
 }

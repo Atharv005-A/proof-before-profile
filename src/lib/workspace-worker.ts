@@ -6,6 +6,7 @@ self.onmessage = async function(e) {
  try {
   if(language==='python') {importScripts('https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js');runtime=await loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/'});}
   if(language==='sql') {importScripts('https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/sql-wasm.js');SQL=await initSqlJs({locateFile:f=>'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/'+f});}
+  self.fetch=function(){throw new Error('Network access is disabled during execution');};self.XMLHttpRequest=undefined;self.WebSocket=undefined;
   self.postMessage({ready:true});
   const results=[];
   for(const test of tests) {
@@ -19,7 +20,7 @@ self.onmessage = async function(e) {
     } else if(language==='python') {
      const prefix='import json, sys, io\\n';
      const input=JSON.stringify(JSON.stringify(test.input));
-     if(workspace==='terminal') {output=await runtime.runPythonAsync(prefix+'sys.stdin=io.StringIO('+input+')\\nsys.stdout=io.StringIO()\\n'+code+'\\n__output=sys.stdout.getvalue()\\nsys.stdout=sys.__stdout__\\n__output');}
+     if(workspace==='terminal') {output=await runtime.runPythonAsync(prefix+'sys.stdin=io.StringIO('+JSON.stringify(test.input)+')\\nsys.stdout=io.StringIO()\\n'+code+'\\n__output=sys.stdout.getvalue()\\nsys.stdout=sys.__stdout__\\n__output');}
      else {const json=await runtime.runPythonAsync(prefix+code+'\\njson.dumps('+functionName+'(json.loads('+input+')))');output=JSON.parse(json);}
     } else if(workspace==='terminal') {
      let stdout='';const input=test.input;new Function('stdin','print','console',code)(input,(...v)=>{stdout+=v.join(' ')+'\\n';},{log:(...v)=>{stdout+=v.join(' ')+'\\n';}});output=stdout;

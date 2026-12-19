@@ -132,6 +132,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
         const saved = await submit({ data });
         setProof(saved);
         setStage("done");
+        if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
       }
     } catch {
       setError(handIn ? "Your work could not be submitted. Your answer is still here; please try again." : "The tests could not run. Please try again.");
