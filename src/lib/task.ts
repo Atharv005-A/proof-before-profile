@@ -110,4 +110,4 @@ export const TESTS: TaskTest[] = [
   },
 ];
 
-export type TestResult = { id: string; passed: boolean; error: string | null };
+export type TestResult = { id: string; passed: boolean; error: string | null; output?: string };

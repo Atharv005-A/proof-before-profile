@@ -11,8 +11,10 @@
 - [ ] Judge0 server-side sandbox — blocked on user's service credentials
 
 ## Proctored assessments and role workspaces
-- [ ] Per-role workspaces, languages and monitoring settings
-- [ ] Browser Python, SQL and terminal execution
-- [ ] Permission gate, fullscreen, tabs, camera, gaze, microphone and screen monitoring
-- [ ] Private redacted snapshots and employer review evidence
-- [ ] Rule tests and candidate/employer verification
+- [x] Per-role workspaces, languages and monitoring settings
+- [x] Browser Python, SQL and terminal execution
+- [x] Permission gate, fullscreen, tabs, camera, gaze, microphone and screen monitoring
+- [x] Private redacted snapshots and employer review evidence
+- [x] Rule tests and candidate/employer verification
+
+- [ ] Real-device camera/gaze accuracy, screen-share permissions and snapshot replay verification — requires a physical camera and screen-share interaction; simulated-camera setup and runtime checks passed

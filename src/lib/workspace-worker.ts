@@ -27,7 +27,7 @@ self.onmessage = async function(e) {
     } else {const fn=new Function(code+'\\n;return typeof '+functionName+'=== "function" ? '+functionName+' : null;')();if(!fn)throw new Error(functionName+' is not defined');output=await fn(JSON.parse(JSON.stringify(test.input)));}
     const normalize=value=>workspace==='terminal'?String(value).trimEnd():value;
     const passed=JSON.stringify(normalize(output))===JSON.stringify(normalize(test.expected));
-    results.push({id:test.id,passed,error:passed?null:'Returned '+JSON.stringify(output).slice(0,200)});
+    results.push({id:test.id,passed,output:(workspace==='terminal'?String(output):JSON.stringify(output)).slice(0,2000),error:passed?null:'Returned '+JSON.stringify(output).slice(0,200)});
    } catch(error) {results.push({id:test.id,passed:false,error:String(error.message||error).slice(0,300)});} finally {if(db)db.close();}
   }
   self.postMessage({results});
