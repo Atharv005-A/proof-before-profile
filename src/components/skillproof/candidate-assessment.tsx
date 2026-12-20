@@ -13,7 +13,7 @@ import type { AssessmentTask } from "@/lib/assessment-task";
 import { explainBack } from "@/lib/tasks.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { ProctorSession } from "./proctor-session";
-import { DEFAULT_PROCTORING,emptyReport,type ProctorReport } from "@/lib/proctoring";
+import { DEFAULT_PROCTORING,assessmentWarningState,emptyReport,type ProctorReport } from "@/lib/proctoring";
 import { VoiceAnswer } from "./voice-answer";
 import { submitAssessment } from "@/lib/skillproof.functions";
 import { LANGUAGES, submitInputSchema, type Language } from "@/lib/skillproof.schemas";
@@ -30,7 +30,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const [language, setLanguage] = useState<Language>("en");
   const strings = STRINGS[language];
   const s = task ? {...strings,introTitle:task.title,taskTitle:task.title,taskBrief:task.brief,rules:[]} : strings;
-  const [stage, setStage] = useState<"details" | "permission" | "task" | "done">("details");
+  const [stage, setStage] = useState<"details" | "permission" | "task" | "done" | "terminated">("details");
   const [details, setDetails] = useState({ fullName: "", college: "", email: "", tier: 3 });
   const [code, setCode] = useState(task?.starterCode??STARTER_CODE);
   const [explanation, setExplanation] = useState("");
@@ -51,9 +51,30 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const [pending,setPending]=useState(false);
   const [restored,setRestored]=useState(false);
   const draftKey=`skillproof-draft-${task?.id??'default'}`;
-  const locked = busy !== null;
-  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(d.stage==='task'&&d.details){setDetails(d.details);setStage('permission');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
-  useEffect(()=>{if(!restored)return;try{if(stage==='done'){localStorage.removeItem(draftKey);return;}localStorage.setItem(draftKey,JSON.stringify({code,explanation,details,stage,elapsed,events:events.current,counts,questions,answers}));}catch{}},[restored,code,explanation,details,stage,elapsed,counts,questions,answers,draftKey]);
+  const violations=useRef(0);
+  const ended=useRef(false);
+  const [warning,setWarning]=useState({count:0,detail:""});
+  const locked = busy !== null || ended.current;
+  function warn(detail:string) {
+    if(ended.current||inFlight.current)return;
+    violations.current+=1;
+    const next=assessmentWarningState(violations.current);
+    setWarning({count:next.warnings,detail});
+    if(next.terminated){
+      ended.current=true;setPending(false);setStage("terminated");
+      if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
+    }
+  }
+  useEffect(()=>{
+    if(stage!=="task")return;
+    const block=(e:Event)=>{e.preventDefault();e.stopImmediatePropagation();if(e.type==='paste')record('paste');warn(`${e.type==='drop'?'Text drop':e.type.charAt(0).toUpperCase()+e.type.slice(1)} is not allowed during the assessment.`);};
+    const beforeInput=(e:Event)=>{if(['insertFromPaste','insertFromDrop','deleteByCut'].includes((e as InputEvent).inputType))e.preventDefault();};
+    for(const name of ['copy','cut','paste','drop'])document.addEventListener(name,block,true);
+    document.addEventListener('beforeinput',beforeInput,true);
+    return()=>{for(const name of ['copy','cut','paste','drop'])document.removeEventListener(name,block,true);document.removeEventListener('beforeinput',beforeInput,true);};
+  },[stage]);
+  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);violations.current=Number.isInteger(d.violations)?Math.max(0,d.violations):0;ended.current=assessmentWarningState(violations.current).terminated;if(ended.current)setStage('terminated');setWarning({count:assessmentWarningState(violations.current).warnings,detail:''});if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(!ended.current&&d.stage==='task'&&d.details){setDetails(d.details);setStage('permission');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
+  useEffect(()=>{if(!restored)return;try{if(stage==='done'){localStorage.removeItem(draftKey);return;}localStorage.setItem(draftKey,JSON.stringify({code,explanation,details,stage,elapsed,events:events.current,counts,questions,answers,violations:violations.current}));}catch{}},[restored,code,explanation,details,stage,elapsed,counts,questions,answers,draftKey,warning]);
   useEffect(()=>{if(pending&&!offline&&busy===null){setPending(false);void execute(true);}},[pending,offline,busy]);
 
   function record(k: TelemetryEvent["k"], n?: number) {
@@ -117,13 +138,14 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   }
 
   async function execute(handIn = false) {
-    if (inFlight.current || busy) return;
+    if (ended.current || inFlight.current || busy || stage!=="task") return;
     setError("");
     setBusy(handIn ? "submit" : "run");
     try {
       if(handIn&&!navigator.onLine){setPending(true);setError('Offline — your draft is saved. Submission will continue when you reconnect.');return;}
-      if(handIn&&questions.length===0){const next=await generateQuestions({data:{code,language}});setQuestions(next.questions);setAnswers(next.questions.map(()=>''));return;}
+      if(handIn&&questions.length===0){const next=await generateQuestions({data:{code,language}});if(ended.current)return;setQuestions(next.questions);setAnswers(next.questions.map(()=>''));return;}
       const next = await runTests(code,3000,task);
+      if(ended.current)return;
       setResults(next);
       record("run", next.filter((r) => r.passed).length);
       if (handIn) {
@@ -173,8 +195,10 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
         </form>
       </div>}
 
-      {(stage === "permission" || stage === "task")&&<ProctorSession active={stage==="task"} settings={monitoring} onReady={()=>{started.current=performance.now();setElapsed(0);setStage("task");}} onReport={(r,pictures)=>{proctor.current=r;snapshots.current=pictures;}}/>}
+      {(stage === "permission" || stage === "task")&&<ProctorSession active={stage==="task"} settings={monitoring} onWarning={warn} onReady={()=>{started.current=performance.now();setElapsed(0);setStage("task");}} onReport={(r,pictures)=>{proctor.current=r;snapshots.current=pictures;}}/>}
+      {stage === "terminated" && <section role="alert" className="mx-auto mt-10 max-w-xl rounded-lg border border-destructive bg-card p-8 text-center"><CircleX className="mx-auto size-12 text-destructive"/><h1 className="mt-5 text-3xl font-semibold">Assessment terminated</h1><p className="mt-4 text-muted-foreground">You reached the fourth violation after three warnings. This attempt has ended and cannot be submitted.</p><p className="mt-3 text-sm text-muted-foreground">{warning.detail} Camera, microphone and screen monitoring have stopped. This is not an automatic hiring rejection.</p></section>}
       {stage === "task" && <>
+        <div role={warning.count>0?"alert":"status"} className="mt-5 rounded-md border border-border bg-flag-soft p-4 text-sm"><strong>Warnings: {warning.count} / 3</strong><p className="mt-1">{warning.detail||"Copy, cut, paste and text drops are disabled."} {warning.count===3?"Final warning — the next violation ends your assessment.":"The fourth violation ends your assessment."}</p></div>
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4"><h1 className="text-3xl font-semibold">{s.taskTitle}</h1><span className="flex items-center gap-2 font-mono text-sm text-muted-foreground"><Clock3 className="size-4" />{Math.floor(elapsed / 60).toString().padStart(2, "0")}:{(elapsed % 60).toString().padStart(2, "0")}</span></div>
         <div className={`mt-6 grid gap-8 ${focusMode?"":"lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]"}`}>
           <section className={focusMode?"hidden":"min-w-0"}>
@@ -186,11 +210,11 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
           </section>
           <section className="min-w-0">
             <Button variant="ghost" size="sm" className="mb-2" onClick={()=>setFocusMode(!focusMode)}>{focusMode?<Minimize2/>:<Maximize2/>}{focusMode?"Show brief":"Focus mode"}</Button>
-            <div className="overflow-hidden rounded-md border border-border bg-code text-code-foreground"><div className="flex h-11 items-center justify-between border-b border-code-foreground/15 px-4 text-xs"><label htmlFor="candidate-code" className="flex items-center gap-2"><Code2 className="size-4" />{s.yourCode}</label><span className="font-mono">{task?.codeLanguage==="python"?"solution.py":task?.codeLanguage==="sql"?"query.sql":"solution.js"}</span></div><textarea id="candidate-code" value={code} maxLength={20000} disabled={locked||questions.length>0} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => { changeText(e, code, setCode); setResults(null); }} onPaste={(e) => record("paste", e.clipboardData.getData("text").length)} className="block min-h-80 w-full resize-y bg-code p-4 font-mono text-sm leading-6 text-code-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" /></div>
+            <div className="overflow-hidden rounded-md border border-border bg-code text-code-foreground"><div className="flex h-11 items-center justify-between border-b border-code-foreground/15 px-4 text-xs"><label htmlFor="candidate-code" className="flex items-center gap-2"><Code2 className="size-4" />{s.yourCode}</label><span className="font-mono">{task?.codeLanguage==="python"?"solution.py":task?.codeLanguage==="sql"?"query.sql":"solution.js"}</span></div><textarea id="candidate-code" value={code} maxLength={20000} disabled={locked||questions.length>0} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(e) => { changeText(e, code, setCode); setResults(null); }} className="block min-h-80 w-full resize-y bg-code p-4 font-mono text-sm leading-6 text-code-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" /></div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><span aria-live="polite" className="text-xs text-muted-foreground">{results ? s.testsPassed(results.filter((r) => r.passed).length, tests.length) : task?.workspace==="terminal"?"Terminal · stdin / stdout":task?.workspace==="sql"?"SQLite · seeded test tables":"Ready to test"}</span><Button variant="outline" onClick={() => void execute()} disabled={locked}>{busy === "run" ? <Loader2 className="animate-spin" /> : <Play />}{task?.workspace==="terminal"?"Run program":task?.workspace==="sql"?"Run query":s.runTests}</Button></div>
             {task?.workspace==="terminal"&&results&&<section className="mt-4 rounded-md bg-code p-4 text-code-foreground" aria-label="Terminal output"><p className="text-xs font-medium">$ run solution · test output</p><pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap font-mono text-xs">{results.map((r,i)=>`[${i+1}] ${r.output??r.error??"No output"}`).join("\n")}</pre></section>}
             {results && <ul className="mt-4 divide-y divide-border border-y border-border">{tests.map((test) => { const result = results.find((r) => r.id === test.id); return <li key={test.id} className="flex items-start gap-2 py-2.5 text-xs">{result?.passed ? <CircleCheck className="size-4 shrink-0 text-proof" /> : <CircleX className="size-4 shrink-0 text-destructive" />}<div><span>{test.name}</span><span className="sr-only">{result?.passed ? " — passed" : " — failed"}</span>{result?.error && <p className="mt-1 break-all font-mono text-muted-foreground">{result.error}</p>}</div></li>; })}</ul>}
-            <label className="mt-6 block space-y-2 text-sm font-medium"><span>{s.explain}</span><Textarea disabled={locked} value={explanation} maxLength={1000} onChange={(e) => changeText(e, explanation, setExplanation)} onPaste={(e) => record("paste", e.clipboardData.getData("text").length)} placeholder={s.explainHint} className="min-h-24 bg-card" /></label>
+            <label className="mt-6 block space-y-2 text-sm font-medium"><span>{s.explain}</span><Textarea disabled={locked} value={explanation} maxLength={1000} onChange={(e) => changeText(e, explanation, setExplanation)} placeholder={s.explainHint} className="min-h-24 bg-card" /></label>
             <VoiceAnswer language={language} disabled={locked} append={text=>setExplanation(prev=>(prev+' '+text).trim().slice(0,1000))}/>
             {questions.length>0&&<section className="mt-7 border-t border-border pt-5"><h2 className="text-xl">Explain your work</h2>{questions.map((question,i)=><label key={question} className="mt-4 block text-sm">{question}<Textarea value={answers[i]??''} maxLength={1500} disabled={locked} onChange={e=>setAnswers(answers.map((a,j)=>j===i?e.target.value:a))} className="mt-2 bg-card"/><VoiceAnswer language={language} disabled={locked} append={text=>setAnswers(answers.map((a,j)=>j===i?(a+' '+text).trim().slice(0,1500):a))}/></label>)}</section>}
             {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}

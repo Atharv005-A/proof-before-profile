@@ -15,6 +15,10 @@ export type ProctorReport = z.infer<typeof reportSchema>;
 export type ProctorAlert = z.infer<typeof alertSchema>;
 export const snapshotsSchema = z.array(z.object({index:z.number().int().min(0).max(199),jpeg:z.string().max(85000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)})).max(8);
 export const MAX_SNAPSHOTS=8;
+export const MAX_ASSESSMENT_WARNINGS=3;
+export function assessmentWarningState(violations:number) {
+ return {warnings:Math.min(violations,MAX_ASSESSMENT_WARNINGS),terminated:violations>MAX_ASSESSMENT_WARNINGS};
+}
 export const FULLSCREEN_EXIT_LIMIT=2, TAB_SWITCH_LIMIT=3, GAZE_LIMIT=4, SOUND_LIMIT=3, GAZE_DURATION_MS=5000, ABSENT_DURATION_MS=20000;
 export function emptyReport(): ProctorReport {return {consented:false,statuses:{fullscreen:'off',tabs:'off',camera:'off',gaze:'off',microphone:'off',screen:'off'},alerts:[]};}
 export function canStartProctoring(settings:ProctorSettings,report:ProctorReport) {return report.consented && CHECKS.every(k=>settings[k]!=='required'||report.statuses[k]==='active');}
