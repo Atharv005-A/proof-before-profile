@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound, useRouter, type ErrorComponentProps } 
 import { CircleCheck, CircleX, Fingerprint, Lock, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { ProofVerifier } from "@/components/skillproof/proof-verifier";
+import { WorkRecordCard } from "@/components/skillproof/work-record";
 import { ScoreRing, formatDuration } from "@/components/skillproof/bits";
 import { SiteHeader } from "@/components/skillproof/brand";
 import { getProof } from "@/lib/skillproof.functions";
@@ -140,6 +141,7 @@ function ProofPage() {
           </div>
         </footer>
       </article>
+      <WorkRecordCard proof={proof} />
       <ProofVerifier hash={proof.contentHash}/>
     </Shell>
   );
