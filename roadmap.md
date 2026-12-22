@@ -18,3 +18,7 @@
 - [x] Rule tests and candidate/employer verification
 
 - [ ] Real-device camera/gaze accuracy, screen-share permissions and snapshot replay verification — requires a physical camera and screen-share interaction; simulated-camera setup and runtime checks passed
+
+## Hackathon proof-of-work
+- [x] Download and check identity-free SkillProof record files
+- [ ] Map records to Rings RP-4 — waits on the official RP-4 brief or specification

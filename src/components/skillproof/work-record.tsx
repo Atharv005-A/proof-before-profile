@@ -13,11 +13,15 @@ const MESSAGES: Record<RecordCheck, string> = {
 
 export function WorkRecordCard({ proof }: { proof: RecordSource }) {
   const [record, setRecord] = useState<WorkRecord | null>(null);
+  const [error, setError] = useState("");
   const [result, setResult] = useState<RecordCheck | null>(null);
 
   useEffect(() => {
     let live = true;
-    void buildWorkRecord(proof).then((r) => { if (live) setRecord(r); });
+    setRecord(null);
+    setResult(null);
+    setError("");
+    void buildWorkRecord(proof).then((r) => { if (live) setRecord(r); }).catch(() => { if (live) setError("Could not prepare the record. Reload this page and try again."); });
     return () => { live = false; };
   }, [proof]);
 
@@ -36,8 +40,10 @@ export function WorkRecordCard({ proof }: { proof: RecordSource }) {
       <h2 className="text-xl">Portable proof-of-work record</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         One file holding the task, test results, score, integrity status and code fingerprint — never the name or college.
-        Any change to the file changes its seal, so it can be checked here at any time.
+        Check this file against the current proof here to spot changed scores or results.
       </p>
+      <p className="mt-3 text-xs text-muted-foreground">SkillProof format v1 — not a Rings integration or a signed credential. The seal checks content, not who authored the work.</p>
+      {error && <p role="alert" className="mt-3 text-sm text-flag">{error}</p>}
       <p className="mt-4 text-xs uppercase tracking-wide text-muted-foreground">Record seal (SHA-256)</p>
       <p data-testid="record-seal" className="mt-1 break-all font-mono text-xs">{record ? record.digest.value : "Calculating…"}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -52,7 +58,11 @@ export function WorkRecordCard({ proof }: { proof: RecordSource }) {
               const file = e.target.files?.[0];
               e.target.value = "";
               if (!file) return;
-              setResult(file.size > 200_000 ? "invalid" : await checkWorkRecord(await file.text(), proof));
+              try {
+                setResult(file.size > 200_000 ? "invalid" : await checkWorkRecord(await file.text(), proof));
+              } catch {
+                setError("Could not read this file. Please try again.");
+              }
             }}
           />
         </label>
