@@ -41,3 +41,5 @@ use the editor.
 
 - Proctoring uses shared pure review rules and lazy browser-only monitoring; store only redacted camera snapshots in private storage, never audio/video or screen captures, to preserve blind hiring.
 - Workspace runners execute in disposable browser workers (JavaScript, Python, SQL), never the server; shared task contracts distinguish JSON-function, stdin/stdout and SQL seed/result tests.
+
+- Assessment invitation links are bearer capabilities stored as hashes; server checks task, email, expiry and revocation, and saves invited work plus sealed identity atomically under an invitation row lock to prevent duplicate submissions.

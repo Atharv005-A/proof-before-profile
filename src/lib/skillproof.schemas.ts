@@ -9,6 +9,7 @@ export type Language = (typeof LANGUAGES)[number];
 
 export const submitInputSchema = z.object({
   taskId: z.uuid().optional(),
+  invitationToken: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   proctoring: reportSchema.optional(),
   snapshots: snapshotsSchema.default([]),
   answers: z.array(z.object({question:z.string().max(400),answer:z.string().max(1500)})).max(3).default([]),

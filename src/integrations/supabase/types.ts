@@ -14,6 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      assessment_invitations: {
+        Row: {
+          created_at: string
+          email: string
+          employer_id: string
+          expires_at: string
+          id: string
+          revoked: boolean
+          submission_id: string | null
+          task_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          employer_id: string
+          expires_at: string
+          id?: string
+          revoked?: boolean
+          submission_id?: string | null
+          task_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          employer_id?: string
+          expires_at?: string
+          id?: string
+          revoked?: boolean
+          submission_id?: string | null
+          task_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assessment_invitations_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessment_invitations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assessment_tasks: {
         Row: {
           brief: string
@@ -24,6 +76,7 @@ export type Database = {
           employer_id: string
           function_name: string
           id: string
+          invitation_required: boolean
           job_description: string
           proctoring: NonNullable<Json>
           published: boolean
@@ -43,6 +96,7 @@ export type Database = {
           employer_id: string
           function_name?: string
           id?: string
+          invitation_required?: boolean
           job_description?: string
           proctoring?: NonNullable<Json>
           published?: boolean
@@ -61,6 +115,7 @@ export type Database = {
           employer_id?: string
           function_name?: string
           id?: string
+          invitation_required?: boolean
           job_description?: string
           proctoring?: NonNullable<Json>
           published?: boolean
@@ -299,6 +354,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      complete_invited_assessment: {
+        Args: { p_hash: string; p_identity: Json; p_submission: Json }
+        Returns: string
+      }
       get_proof_record: { Args: { _code: string }; Returns: Json }
     }
     Enums: {

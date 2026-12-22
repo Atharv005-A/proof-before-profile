@@ -136,6 +136,11 @@ function newPublicCode(): string {
 export async function createSubmission(input: SubmitInput): Promise<{ publicCode: string; finalScore: number }> {
   let custom = null;
   if(input.taskId){ const {data}=await supabaseAdmin.from('assessment_tasks').select('*').eq('id',input.taskId).eq('published',true).maybeSingle(); if(!data)throw new Error('Assessment unavailable.');custom=data; }
+  if(input.invitationToken){
+    if(!input.taskId)throw new Error('Invitation requires an assigned assessment.');
+    const {validateInvitation}=await import('./invitations.server');
+    await validateInvitation(input.invitationToken,input.taskId,input.email);
+  }else if(custom?.invitation_required){throw new Error('A private invitation is required for this assessment.');}
   const task = custom ? taskDraftSchema.parse({title:custom.title,brief:custom.brief,starterCode:custom.starter_code,functionName:custom.function_name,workspace:custom.workspace,codeLanguage:custom.code_language,proctoring:custom.proctoring,tests:custom.tests,rubric:custom.rubric}) : {workspace:'editor' as const,codeLanguage:'javascript' as const,proctoring:DEFAULT_PROCTORING,title:'Order summary',brief:'Write summarizeOrders(orders). Ignore cancelled orders and invalid/non-positive amounts. Numeric text counts. Aggregate by customer, round totals to 2 decimals, sort by total descending then customer ascending.',starterCode:'function summarizeOrders(orders) {}',functionName:'summarizeOrders',tests:TESTS.map(t=>({...t,input:JSON.stringify(t.input),expected:JSON.stringify(t.expected)})),rubric:[{id:'correctness',label:'Correctness',weight:25},{id:'edge_cases',label:'Edge cases',weight:25},{id:'readability',label:'Readability',weight:25},{id:'efficiency',label:'Efficiency',weight:25}]};
   const settings=custom?settingsSchema.parse(custom.proctoring):DEFAULT_PROCTORING;
   if(Object.values(settings).includes('required')&&(!input.proctoring||!canStartProctoring(settings,input.proctoring)))throw new Error('Required monitoring is not active.');
@@ -158,35 +163,28 @@ export async function createSubmission(input: SubmitInput): Promise<{ publicCode
   const submissionId=crypto.randomUUID();
   const uploaded:string[]=[];
   try {for(const shot of input.snapshots){if(!proctoring?.alerts[shot.index])throw new Error('Invalid evidence event');const bytes=Uint8Array.from(atob(shot.jpeg.split(',')[1]??''),c=>c.charCodeAt(0));if(bytes.length>64000||bytes[0]!==255||bytes[1]!==216||bytes[bytes.length-2]!==255||bytes[bytes.length-1]!==217)throw new Error('Invalid JPEG evidence');const path=`${submissionId}/${shot.index}.jpg`;const {error}=await supabaseAdmin.storage.from('proctoring-evidence').upload(path,bytes,{contentType:'image/jpeg',upsert:false});if(error)throw new Error('Could not save evidence');uploaded.push(path);const a=proctoring.alerts[shot.index];if(a)Object.assign(a,{snapshot:path});}}catch(error){if(uploaded.length)await supabaseAdmin.storage.from('proctoring-evidence').remove(uploaded);throw error;}
-  const { data, error } = await supabaseAdmin
-    .from("submissions")
-    .insert({
-      id:submissionId,
-      proctoring,
-      public_code: publicCode,
-      task_id: input.taskId ?? "order-summary",
-      ai_confidence: evaluation?.confidence ?? null,
-      authenticity_score: evaluation?.authenticity ?? null,
-      follow_up_answers: input.answers,
-      language: input.language,
-      code: input.code,
-      explanation: input.explanation,
-      tests_passed: testsPassed,
-      tests_total: task.tests.length,
-      test_results: results,
-      ai_score: aiScore,
-      rubric,
-      final_score: score,
-      integrity,
-      integrity_flagged: integrity.flagged,
-      content_hash: await sha256Hex(input.code),
-    })
-    .select("id")
-    .single();
-  if (error || !data) {
-    if(uploaded.length)await supabaseAdmin.storage.from("proctoring-evidence").remove(uploaded);
-    console.error("Saving submission failed", error);
-    throw new Error("Could not save the submission");
+  const submissionRow={
+      id:submissionId, proctoring, public_code:publicCode,
+      task_id:input.taskId??'order-summary',ai_confidence:evaluation?.confidence??null,
+      authenticity_score:evaluation?.authenticity??null,follow_up_answers:input.answers,
+      language:input.language,code:input.code,explanation:input.explanation,
+      tests_passed:testsPassed,tests_total:task.tests.length,test_results:results,
+      ai_score:aiScore,rubric,final_score:score,integrity,integrity_flagged:integrity.flagged,
+      content_hash:await sha256Hex(input.code),
+  };
+  if(input.invitationToken){
+    const {hashInvitation}=await import('./invitations');
+    const {error}=await supabaseAdmin.rpc('complete_invited_assessment',{
+      p_hash:await hashInvitation(input.invitationToken),p_submission:submissionRow,
+      p_identity:{full_name:input.fullName,college:input.college,college_tier:input.tier,email:input.email},
+    });
+    if(error){if(uploaded.length)await supabaseAdmin.storage.from('proctoring-evidence').remove(uploaded);throw new Error('Invitation expired, revoked, already submitted, or save failed.');}
+    return {publicCode,finalScore:score};
+  }
+  const {data,error}=await supabaseAdmin.from('submissions').insert(submissionRow).select('id').single();
+  if(error||!data){
+    if(uploaded.length)await supabaseAdmin.storage.from('proctoring-evidence').remove(uploaded);
+    throw new Error('Could not save the submission');
   }
   // Identity goes to its own locked table; the submission row holds no pointer to it.
   const { error: identityError } = await supabaseAdmin.from("candidate_identities").insert({

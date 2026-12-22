@@ -43,6 +43,13 @@
       "when": 1797557388836,
       "tag": "0005_role_workspaces_proctoring",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797927541224,
+      "tag": "0006_candidate_assessment_invitations",
+      "breakpoints": true
     }
   ]
 }

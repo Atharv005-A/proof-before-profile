@@ -19,7 +19,7 @@ import { submitAssessment } from "@/lib/skillproof.functions";
 import { LANGUAGES, submitInputSchema, type Language } from "@/lib/skillproof.schemas";
 import { ROLE_TITLE, STARTER_CODE, TESTS, type TestResult } from "@/lib/task";
 
-export function CandidateAssessment({task}:{task?:AssessmentTask}) {
+export function CandidateAssessment({task,invitation}:{task?:AssessmentTask;invitation?:{token:string;email:string}}) {
   const monitoring=task?.proctoring??DEFAULT_PROCTORING;
   const proctor=useRef<ProctorReport>(emptyReport());
   const snapshots=useRef<{index:number;jpeg:string}[]>([]);
@@ -31,7 +31,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const strings = STRINGS[language];
   const s = task ? {...strings,introTitle:task.title,taskTitle:task.title,taskBrief:task.brief,rules:[]} : strings;
   const [stage, setStage] = useState<"details" | "permission" | "task" | "done" | "terminated">("details");
-  const [details, setDetails] = useState({ fullName: "", college: "", email: "", tier: 3 });
+  const [details, setDetails] = useState({ fullName: "", college: "", email: invitation?.email??"", tier: 3 });
   const [code, setCode] = useState(task?.starterCode??STARTER_CODE);
   const [explanation, setExplanation] = useState("");
   const [results, setResults] = useState<TestResult[] | null>(null);
@@ -50,7 +50,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
   const [offline,setOffline]=useState(false);
   const [pending,setPending]=useState(false);
   const [restored,setRestored]=useState(false);
-  const draftKey=`skillproof-draft-${task?.id??'default'}`;
+  const draftKey=`skillproof-draft-${task?.id??'default'}${invitation?`-${invitation.token}`:''}`;
   const violations=useRef(0);
   const ended=useRef(false);
   const [warning,setWarning]=useState({count:0,detail:""});
@@ -73,7 +73,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
     document.addEventListener('beforeinput',beforeInput,true);
     return()=>{for(const name of ['copy','cut','paste','drop'])document.removeEventListener(name,block,true);document.removeEventListener('beforeinput',beforeInput,true);};
   },[stage]);
-  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);violations.current=Number.isInteger(d.violations)?Math.max(0,d.violations):0;ended.current=assessmentWarningState(violations.current).terminated;if(ended.current)setStage('terminated');setWarning({count:assessmentWarningState(violations.current).warnings,detail:''});if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(!ended.current&&d.stage==='task'&&d.details){setDetails(d.details);setStage('permission');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
+  useEffect(()=>{try{const saved=localStorage.getItem(draftKey);if(saved){const d=JSON.parse(saved);violations.current=Number.isInteger(d.violations)?Math.max(0,d.violations):0;ended.current=assessmentWarningState(violations.current).terminated;if(ended.current)setStage('terminated');setWarning({count:assessmentWarningState(violations.current).warnings,detail:''});if(typeof d.code==='string'&&typeof d.explanation==='string'){setCode(d.code);setExplanation(d.explanation);if(!ended.current&&d.stage==='task'&&d.details){setDetails({...d.details,...(invitation?{email:invitation.email}:{})});setStage('permission');started.current=performance.now()-(Number(d.elapsed)||0)*1000;setElapsed(Number(d.elapsed)||0);events.current=Array.isArray(d.events)?d.events:[];setCounts(d.counts??{key:0,del:0,paste:0,blur:0});setQuestions(d.questions??[]);setAnswers(d.answers??[]);}}}}catch{}setRestored(true);const update=()=>setOffline(!navigator.onLine);update();window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update);};},[draftKey]);
   useEffect(()=>{if(!restored)return;try{if(stage==='done'){localStorage.removeItem(draftKey);return;}localStorage.setItem(draftKey,JSON.stringify({code,explanation,details,stage,elapsed,events:events.current,counts,questions,answers,violations:violations.current}));}catch{}},[restored,code,explanation,details,stage,elapsed,counts,questions,answers,draftKey,warning]);
   useEffect(()=>{if(pending&&!offline&&busy===null){setPending(false);void execute(true);}},[pending,offline,busy]);
 
@@ -149,15 +149,15 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
       setResults(next);
       record("run", next.filter((r) => r.passed).length);
       if (handIn) {
-        const data = submitInputSchema.parse({ ...(task?{taskId:task.id}:{}), answers:questions.map((question,i)=>({question,answer:answers[i]??''})), ...details, proctoring:proctor.current,snapshots:snapshots.current, language, code, explanation, events: events.current, testResults: next.map(({ id, passed }) => ({ id, passed })) });
+        const data = submitInputSchema.parse({ ...(task?{taskId:task.id}:{}), ...(invitation?{invitationToken:invitation.token}:{}), answers:questions.map((question,i)=>({question,answer:answers[i]??''})), ...details, ...(invitation?{email:invitation.email}:{}), proctoring:proctor.current,snapshots:snapshots.current, language, code, explanation, events: events.current, testResults: next.map(({ id, passed }) => ({ id, passed })) });
         inFlight.current = true;
         const saved = await submit({ data });
         setProof(saved);
         setStage("done");
         if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
       }
-    } catch {
-      setError(handIn ? "Your work could not be submitted. Your answer is still here; please try again." : "The tests could not run. Please try again.");
+    } catch (failure) {
+      setError(handIn && failure instanceof Error ? failure.message : handIn ? "Your work could not be submitted. Your answer is still here; please try again." : "The tests could not run. Please try again.");
     } finally {
       inFlight.current = false;
       setBusy(null);
@@ -188,7 +188,7 @@ export function CandidateAssessment({task}:{task?:AssessmentTask}) {
           <label className="block space-y-2 text-sm font-medium"><span>{s.name}</span><Input disabled={!restored} required minLength={2} maxLength={120} autoComplete="name" value={details.fullName} onChange={(e) => setDetails({ ...details, fullName: e.target.value })} className="h-11 bg-card" /></label>
           <label className="block space-y-2 text-sm font-medium"><span>{s.college}</span><Input disabled={!restored} required minLength={2} maxLength={160} value={details.college} onChange={(e) => setDetails({ ...details, college: e.target.value })} className="h-11 bg-card" /></label>
           <label className="block space-y-2 text-sm font-medium"><span>{s.tier}</span><select disabled={!restored} value={details.tier} onChange={(e) => setDetails({ ...details, tier: Number(e.target.value) })} className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm">{s.tiers.map((tier, i) => <option value={i + 1} key={tier}>{tier}</option>)}</select></label>
-          <label className="block space-y-2 text-sm font-medium"><span>{s.email}</span><Input disabled={!restored} type="email" maxLength={200} autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} className="h-11 bg-card" /></label>
+          <label className="block space-y-2 text-sm font-medium"><span>{s.email}</span><Input disabled={!restored||!!invitation} type="email" maxLength={200} autoComplete="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} className="h-11 bg-card" /></label>
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-proof" />{s.watchBody}</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button size="lg" className="h-auto min-h-11 w-full whitespace-normal py-3" type="submit" disabled={!restored}><Lock />{s.start}<ArrowRight /></Button>

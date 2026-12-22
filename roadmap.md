@@ -22,3 +22,9 @@
 ## Hackathon proof-of-work
 - [x] Download and check identity-free SkillProof record files
 - [ ] Map records to Rings RP-4 — waits on the official RP-4 brief or specification
+
+## Candidate invitations
+- [ ] Employer-owned expiring invitations, revocation and invitation-only access
+- [ ] Candidate invitation page and single-use submission enforcement
+- [ ] Security tests and browser verification
+- [ ] Automatic invitation emails — waits on a verified sender domain
