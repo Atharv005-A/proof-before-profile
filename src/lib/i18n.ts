@@ -41,6 +41,7 @@ export type Strings = {
   doneTitle: string;
   doneBody: string;
   viewProof: string;
+  myRecords: string;
   copyLink: string;
   copied: string;
 };
@@ -85,6 +86,7 @@ export const STRINGS: Record<Language, Strings> = {
     doneTitle: "Your work is in",
     doneBody: "This is your proof-of-work record. Share the link with anyone; it never shows your name or college.",
     viewProof: "Open my proof record",
+    myRecords: "All my records",
     copyLink: "Copy link",
     copied: "Link copied",
   },
@@ -127,6 +129,7 @@ export const STRINGS: Record<Language, Strings> = {
     doneTitle: "आपका काम जमा हो गया",
     doneBody: "यह आपके काम का प्रमाण है। लिंक किसी से भी साझा करें; इसमें आपका नाम या कॉलेज कभी नहीं दिखता।",
     viewProof: "मेरा प्रमाण खोलें",
+    myRecords: "मेरे सभी प्रमाण",
     copyLink: "लिंक कॉपी करें",
     copied: "लिंक कॉपी हो गया",
   },
@@ -169,6 +172,7 @@ export const STRINGS: Record<Language, Strings> = {
     doneTitle: "तुमचे काम जमा झाले",
     doneBody: "हा तुमच्या कामाचा पुरावा आहे. लिंक कोणाशीही शेअर करा; यात तुमचे नाव किंवा कॉलेज कधीच दिसत नाही.",
     viewProof: "माझा पुरावा उघडा",
+    myRecords: "माझे सर्व पुरावे",
     copyLink: "लिंक कॉपी करा",
     copied: "लिंक कॉपी झाली",
   },
@@ -211,6 +215,7 @@ export const STRINGS: Record<Language, Strings> = {
     doneTitle: "உங்கள் வேலை சமர்ப்பிக்கப்பட்டது",
     doneBody: "இது உங்கள் வேலைக்கான சான்று. இணைப்பை யாருடனும் பகிரலாம்; இதில் உங்கள் பெயரோ கல்லூரியோ ஒருபோதும் தெரியாது.",
     viewProof: "என் சான்றைத் திற",
+    myRecords: "என் சான்றுகள் அனைத்தும்",
     copyLink: "இணைப்பை நகலெடு",
     copied: "இணைப்பு நகலெடுக்கப்பட்டது",
   },

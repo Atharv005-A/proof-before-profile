@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AssessRouteImport } from './routes/assess'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CandidateRouteImport } from './routes/candidate'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedEmployerRouteImport } from './routes/_authenticated/employer'
 import { Route as AssessIndexRouteImport } from './routes/assess.index'
@@ -44,6 +45,11 @@ const AssessRoute = AssessRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CandidateRoute = CandidateRouteImport.update({
+  id: '/candidate',
+  path: '/candidate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assess': typeof AssessRouteWithChildren
   '/auth': typeof AuthRoute
+  '/candidate': typeof CandidateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/employer': typeof AuthenticatedEmployerRouteWithChildren
   '/assess/$taskId': typeof AssessTaskIdRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/candidate': typeof CandidateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/assess/$taskId': typeof AssessTaskIdRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/assess': typeof AssessRouteWithChildren
   '/auth': typeof AuthRoute
+  '/candidate': typeof CandidateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/employer': typeof AuthenticatedEmployerRouteWithChildren
   '/assess/$taskId': typeof AssessTaskIdRoute
@@ -178,6 +187,7 @@ export interface FileRouteTypes {
     | '/'
     | '/assess'
     | '/auth'
+    | '/candidate'
     | '/reset-password'
     | '/employer'
     | '/assess/$taskId'
@@ -195,6 +205,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/candidate'
     | '/reset-password'
     | '/assess/$taskId'
     | '/invite/$token'
@@ -213,6 +224,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/assess'
     | '/auth'
+    | '/candidate'
     | '/reset-password'
     | '/_authenticated/employer'
     | '/assess/$taskId'
@@ -233,6 +245,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AssessRoute: typeof AssessRouteWithChildren
   AuthRoute: typeof AuthRoute
+  CandidateRoute: typeof CandidateRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ProofCodeRoute: typeof ProofCodeRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/candidate': {
+      id: '/candidate'
+      path: '/candidate'
+      fullPath: '/candidate'
+      preLoaderRoute: typeof CandidateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -415,6 +435,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AssessRoute: AssessRouteWithChildren,
   AuthRoute: AuthRoute,
+  CandidateRoute: CandidateRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   InviteTokenRoute: InviteTokenRoute,
   ProofCodeRoute: ProofCodeRoute,

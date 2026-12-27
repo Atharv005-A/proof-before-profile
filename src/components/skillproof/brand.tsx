@@ -41,6 +41,13 @@ export function SiteHeader() {
             Take the test
           </Link>
           <Link
+            to="/candidate"
+            className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+            activeProps={{ className: "text-foreground" }}
+          >
+            My records
+          </Link>
+          <Link
             to="/employer"
             className="rounded-md bg-primary px-3 py-2 text-primary-foreground transition-colors hover:bg-primary/90"
           >

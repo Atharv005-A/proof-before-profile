@@ -15,6 +15,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ProctorSession } from "./proctor-session";
 import { DEFAULT_PROCTORING,assessmentWarningState,emptyReport,type ProctorReport } from "@/lib/proctoring";
 import { VoiceAnswer } from "./voice-answer";
+import { rememberRecord } from "@/lib/my-records";
 import { submitAssessment } from "@/lib/skillproof.functions";
 import { LANGUAGES, submitInputSchema, type Language } from "@/lib/skillproof.schemas";
 import { ROLE_TITLE, STARTER_CODE, TESTS, type TestResult } from "@/lib/task";
@@ -153,6 +154,7 @@ export function CandidateAssessment({task,invitation}:{task?:AssessmentTask;invi
         inFlight.current = true;
         const saved = await submit({ data });
         setProof(saved);
+        rememberRecord(saved.publicCode);
         setStage("done");
         if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});
       }
@@ -223,7 +225,7 @@ export function CandidateAssessment({task,invitation}:{task?:AssessmentTask;invi
         </div>
       </>}
 
-      {stage === "done" && proof && <section className="mx-auto max-w-xl py-14 text-center"><CircleCheck className="mx-auto size-14 text-proof" /><h1 className="mt-6 text-4xl font-semibold">{s.doneTitle}</h1><p className="mt-4 leading-relaxed text-muted-foreground">{s.doneBody}</p><p className="mt-8 font-mono text-2xl font-semibold">{proof.publicCode}</p><p className="mt-2 text-sm text-muted-foreground">{results && s.testsPassed(results.filter((r) => r.passed).length, tests.length)} · Initial score {proof.finalScore}/100</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Button asChild><Link to="/proof/$code" params={{ code: proof.publicCode }}><FileCheck2 />{s.viewProof}</Link></Button><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/proof/${proof.publicCode}`); toast.success(s.copied); } catch { toast.error("Could not copy the link. Open your proof record and copy its address."); } }}><Copy />{s.copyLink}</Button></div></section>}
+      {stage === "done" && proof && <section className="mx-auto max-w-xl py-14 text-center"><CircleCheck className="mx-auto size-14 text-proof" /><h1 className="mt-6 text-4xl font-semibold">{s.doneTitle}</h1><p className="mt-4 leading-relaxed text-muted-foreground">{s.doneBody}</p><p className="mt-8 font-mono text-2xl font-semibold">{proof.publicCode}</p><p className="mt-2 text-sm text-muted-foreground">{results && s.testsPassed(results.filter((r) => r.passed).length, tests.length)} · Initial score {proof.finalScore}/100</p><div className="mt-8 flex flex-wrap justify-center gap-3"><Button asChild><Link to="/proof/$code" params={{ code: proof.publicCode }}><FileCheck2 />{s.viewProof}</Link></Button><Button variant="outline" onClick={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/proof/${proof.publicCode}`); toast.success(s.copied); } catch { toast.error("Could not copy the link. Open your proof record and copy its address."); } }}><Copy />{s.copyLink}</Button><Button asChild variant="ghost"><Link to="/candidate">{s.myRecords}</Link></Button></div></section>}
     </main>
   );
 }

@@ -24,7 +24,12 @@
 - [ ] Map records to Rings RP-4 — waits on the official RP-4 brief or specification
 
 ## Candidate invitations
-- [ ] Employer-owned expiring invitations, revocation and invitation-only access
-- [ ] Candidate invitation page and single-use submission enforcement
-- [ ] Security tests and browser verification
+- [x] Employer-owned expiring invitations, revocation and invitation-only access
+- [x] Candidate invitation page and single-use submission enforcement
+- [x] Security tests and browser verification
 - [ ] Automatic invitation emails — waits on a verified sender domain
+
+## Candidate hub and ATS test console
+- [x] Candidate records page (device-kept record IDs, badges, share and download)
+- [x] Live ATS test console with response preview and terminal command
+- [ ] Candidate lookup by email — needs verified candidate sign-in so nobody can look up someone else's results

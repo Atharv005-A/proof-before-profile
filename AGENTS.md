@@ -43,3 +43,5 @@ use the editor.
 - Workspace runners execute in disposable browser workers (JavaScript, Python, SQL), never the server; shared task contracts distinguish JSON-function, stdin/stdout and SQL seed/result tests.
 
 - Assessment invitation links are bearer capabilities stored as hashes; server checks task, email, expiry and revocation, and saves invited work plus sealed identity atomically under an invitation row lock to prevent duplicate submissions.
+
+- The candidate records page keeps only anonymous record IDs in the browser and loads each through the public proof lookup; never look records up by email without verified candidate sign-in, to keep blind hiring intact.
