@@ -12,6 +12,8 @@ import { addCode, normalizeCode, readSavedCodes, writeSavedCodes } from "@/lib/m
 import { getProof } from "@/lib/skillproof.functions";
 import { buildWorkRecord, integrityStatus, type IntegrityStatus, type RecordSource } from "@/lib/work-record";
 
+const INDIAN_DEMO_CODES = ["SP-7K2M4Q", "SP-4HD7PC", "SP-5GJ2WN", "SP-9BT5HV", "SP-3XW9RD"];
+
 const TITLE = "My proof of work — SkillProof";
 const DESCRIPTION = "Keep every SkillProof record you have earned in one place: scores, test results, integrity status and shareable proof links.";
 
@@ -45,6 +47,14 @@ function CandidateHub() {
 
   const records = useQueries({
     queries: (codes ?? []).map((code) => ({
+      queryKey: ["proof", code],
+      queryFn: () => getProof({ data: { code } }),
+      staleTime: 30_000,
+    })),
+  });
+
+  const demos = useQueries({
+    queries: INDIAN_DEMO_CODES.map((code) => ({
       queryKey: ["proof", code],
       queryFn: () => getProof({ data: { code } }),
       staleTime: 30_000,
@@ -136,6 +146,32 @@ function CandidateHub() {
             </ul>
           )}
         </section>
+
+        <section className="mt-12 border-t border-border pt-8" aria-labelledby="indian-demo-title">
+          <p className="text-xs font-medium uppercase tracking-widest text-proof">Indian hiring demo</p>
+          <h2 id="indian-demo-title" className="mt-3 text-3xl">Talent beyond the big cities</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+            Five fictional candidates from Indian colleges, including small-town Maharashtra and Uttar Pradesh.
+            Compare strong work, a weaker result and a high score held for human review — without seeing anyone’s name or college.
+            These examples are not your results.
+          </p>
+          <ul className="mt-6 space-y-4">
+            {INDIAN_DEMO_CODES.map((code, i) => {
+              const demo = demos[i];
+              return (
+                <li key={code} data-testid={`demo-${code}`} className="rounded-2xl border border-border bg-card p-5 shadow-card">
+                  {demo?.data ? <RecordCard proof={demo.data} /> : (
+                    <div>
+                      <p className="font-mono text-sm">{code}</p>
+                      <p className="mt-2 text-sm text-muted-foreground">{demo?.isError ? "This example didn't load. Please try again." : demo?.isPending ? "Loading demo record…" : "This example is unavailable."}</p>
+                      {demo?.isError && <Button variant="outline" size="sm" className="mt-3" onClick={() => void demo.refetch()}>Try again</Button>}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       </main>
     </div>
   );
@@ -150,7 +186,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function RecordCard({ proof, onRemove }: { proof: RecordSource; onRemove: () => void }) {
+function RecordCard({ proof, onRemove }: { proof: RecordSource; onRemove?: () => void }) {
   const status = integrityStatus(proof);
   const { label, ok } = INTEGRITY[status];
   const date = new Date(proof.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -201,7 +237,7 @@ function RecordCard({ proof, onRemove }: { proof: RecordSource; onRemove: () => 
         <Button asChild size="sm"><Link to="/proof/$code" params={{ code: proof.publicCode }}><FileCheck2 />Open record</Link></Button>
         <Button variant="outline" size="sm" onClick={() => void copy()}><Copy />Copy link</Button>
         <Button variant="outline" size="sm" onClick={() => void download()}><Download />Download file</Button>
-        <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Remove ${proof.publicCode}`} onClick={onRemove}><Trash2 /></Button>
+        {onRemove && <Button variant="ghost" size="icon" className="ml-auto" aria-label={`Remove ${proof.publicCode}`} onClick={onRemove}><Trash2 /></Button>}
       </div>
     </article>
   );
