@@ -183,7 +183,7 @@ function Index() {
             <span className="flex size-10 items-center justify-center rounded-lg bg-flag-soft text-flag"><ShieldAlert className="size-5" aria-hidden="true" /></span>
             <h2 className="mt-4 text-3xl font-semibold text-balance sm:text-4xl">Ghostwritten answers look perfect. Their history does not.</h2>
             <p className="mt-3 text-muted-foreground">
-              We do not watch faces or record screens. We look at how the answer came into being, flag what no person
+              We never keep video or audio recordings. Where an employer turns monitoring on, only alerts and a few blurred pictures are saved. We look at how the answer came into being, flag what no person
               does, and hand the evidence to a human reviewer who makes the call.
             </p>
           </div>

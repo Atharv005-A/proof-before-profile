@@ -18,11 +18,11 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Brand() {
+export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link to="/" className="flex shrink-0 items-center gap-2">
       <LogoMark />
-      <span className="font-display text-xl font-semibold tracking-tight">SkillProof</span>
+      <span className={cn("font-display text-xl font-semibold tracking-tight", compact && "max-[359px]:sr-only")}>SkillProof</span>
     </Link>
   );
 }
@@ -31,27 +31,27 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Brand />
-        <nav className="flex items-center gap-1 text-sm font-medium sm:gap-2">
+        <Brand compact />
+        <nav className="flex min-w-0 items-center gap-0.5 whitespace-nowrap text-sm font-medium sm:gap-2">
           <Link
             to="/assess"
-            className="rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-md px-2 py-2 text-muted-foreground transition-colors hover:text-foreground sm:px-3"
             activeProps={{ className: "text-foreground" }}
           >
-            Take the test
+            <span className="sm:hidden">Test</span><span className="hidden sm:inline">Take the test</span>
           </Link>
           <Link
             to="/candidate"
-            className="hidden rounded-md px-3 py-2 text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+            className="rounded-md px-2 py-2 text-muted-foreground transition-colors hover:text-foreground sm:px-3"
             activeProps={{ className: "text-foreground" }}
           >
-            My records
+            <span className="sm:hidden">Records</span><span className="hidden sm:inline">My records</span>
           </Link>
           <Link
             to="/employer"
-            className="rounded-md bg-primary px-3 py-2 text-primary-foreground transition-colors hover:bg-primary/90"
+            className="rounded-md bg-primary px-2.5 py-2 text-primary-foreground transition-colors hover:bg-primary/90 sm:px-3"
           >
-            For employers
+            <span className="sm:hidden">Employers</span><span className="hidden sm:inline">For employers</span>
           </Link>
         </nav>
       </div>
