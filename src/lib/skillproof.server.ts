@@ -9,7 +9,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 import { reportSchema, DEFAULT_PROCTORING, settingsSchema, canStartProctoring, analyzeProctoring } from "./proctoring";
 import { analyzeIntegrity, type Integrity } from "./integrity";
-import { PASS_BAR, canRevealIdentity, canShortlist, finalScore } from "./scoring";
+import { PASS_BAR, canRevealIdentity, canShortlist, finalScore, identityReleasedTo } from "./scoring";
 import type {
   ActionResult,
   AuditDTO,
@@ -261,7 +261,7 @@ export async function fetchProof(code: string): Promise<ProofDTO | null> {
   };
 }
 
-/** Reads as the signed-in employer; identities are attached only where already revealed. */
+/** Reads as the signed-in employer; identities are attached only where this employer's own reveal is logged. */
 export async function listForEmployer(userClient: SupabaseClient<Database>): Promise<SubmissionDTO[]> {
   const { data, error } = await userClient.from("submissions").select("*").limit(500);
   if (error) {
@@ -269,7 +269,16 @@ export async function listForEmployer(userClient: SupabaseClient<Database>): Pro
     throw new Error("Could not load candidates");
   }
   const rows = data ?? [];
-  const revealedIds = rows.filter((r) => r.identity_revealed_at && r.shortlisted).map((r) => r.id);
+  const candidates = rows.filter((r) => r.identity_revealed_at && r.shortlisted).map((r) => r.id);
+  const ownReveals = new Set<string>();
+  if (candidates.length > 0) {
+    // Row access limits this to the signed-in employer's own log entries.
+    const { data: logs, error: logsError } = await userClient
+      .from("reveal_logs").select("submission_id").in("submission_id", candidates);
+    if (logsError) throw new Error("Could not load candidates");
+    for (const l of logs ?? []) ownReveals.add(l.submission_id);
+  }
+  const revealedIds = rows.filter((r) => identityReleasedTo(r, ownReveals)).map((r) => r.id);
   const identities = new Map<string, Identity>();
   if (revealedIds.length > 0) {
     const { data: ids } = await supabaseAdmin

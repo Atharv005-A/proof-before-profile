@@ -62,3 +62,11 @@ export function canShortlist(s: Rankable): boolean {
 export function canRevealIdentity(s: Rankable & { shortlisted: boolean }): boolean {
   return s.shortlisted && candidateStatus(s) === "eligible";
 }
+
+/** One employer's logged reveal never releases the identity to another employer. */
+export function identityReleasedTo(
+  s: { id: string; shortlisted: boolean },
+  ownReveals: ReadonlySet<string>,
+): boolean {
+  return s.shortlisted && ownReveals.has(s.id);
+}

@@ -5,6 +5,7 @@ import {
   canShortlist,
   candidateStatus,
   finalScore,
+  identityReleasedTo,
   rankCandidates,
   type Rankable,
 } from "@/lib/scoring";
@@ -47,5 +48,11 @@ describe("blind scoring", () => {
     expect(canRevealIdentity({ ...strongUnranked, shortlisted: false })).toBe(false);
     expect(canRevealIdentity({ ...strongUnranked, shortlisted: true })).toBe(true);
     expect(canRevealIdentity({ ...weakFamous, shortlisted: true })).toBe(false);
+  });
+
+  it("keeps an identity sealed for employers who have not revealed it themselves", () => {
+    const shortlisted = { ...strongUnranked, shortlisted: true };
+    expect(identityReleasedTo(shortlisted, new Set(["unranked-strong"]))).toBe(true);
+    expect(identityReleasedTo(shortlisted, new Set())).toBe(false);
   });
 });
